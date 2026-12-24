@@ -13,6 +13,6 @@ describe('<GameTitle/> component:', () => {
                 currentPlayer={WHITE}
             />,
         );
-        expect(screen.findByText('| Next turn: WHITE')).toBeTruthy();
+        expect(screen.getByText('Next turn: WHITE')).toBeTruthy();
     });
 });

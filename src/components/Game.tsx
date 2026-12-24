@@ -1,4 +1,4 @@
-import { useEffect, useState, MouseEvent } from 'react';
+import { useState, MouseEvent } from 'react';
 import { Box, Card, CardActions, CardContent, CardHeader } from '@mui/material';
 
 import { GameProgress } from '@/components/GameProgress';
@@ -12,8 +12,7 @@ import { useGame } from '@/hooks/useGame';
 import { appStyles, cardStyles } from './gameStyles';
 
 export function Game() {
-    const [isGameOverDialogOpen, setIsGameOverDialogOpen] =
-        useState<boolean>(false);
+    const [dismissed, setDismissed] = useState<boolean>(false);
     const {
         resetGame,
         isGameOver,
@@ -27,24 +26,25 @@ export function Game() {
         isMoveInProgress,
     } = useGame();
 
-    useEffect(() => {
-        setIsGameOverDialogOpen(isGameOver);
-    }, [isGameOver]);
+    function restart() {
+        setDismissed(false);
+        resetGame();
+    }
 
     function onFieldClick(x: number, y: number) {
         onWhiteMove(x, y);
     }
 
     function onDialogClose() {
-        setIsGameOverDialogOpen(false);
+        setDismissed(true);
     }
 
     function onDifficultyChange(
         event: MouseEvent<HTMLElement>,
-        difficulty: Difficulty,
+        difficulty: Difficulty | null,
     ) {
         event.preventDefault();
-        setDifficulty(difficulty);
+        if (difficulty !== null) setDifficulty(difficulty);
     }
 
     return (
@@ -76,7 +76,8 @@ export function Game() {
                         <GameSettings
                             difficulty={difficulty}
                             onDifficultyChange={onDifficultyChange}
-                            onResetClick={resetGame}
+                            onResetClick={restart}
+                            thinking={isMoveInProgress}
                             isResetDisabled={
                                 isMoveInProgress ||
                                 whiteCount + blackCount === 4
@@ -86,9 +87,9 @@ export function Game() {
                 </Card>
             </Box>
             <GameOverDialog
-                isGameOver={isGameOverDialogOpen}
+                isGameOver={isGameOver && !dismissed}
                 onCloseClick={onDialogClose}
-                onResetClick={resetGame}
+                onResetClick={restart}
                 whiteCount={whiteCount}
                 blackCount={blackCount}
             />

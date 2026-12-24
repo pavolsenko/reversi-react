@@ -1,5 +1,6 @@
 {
     "compilerOptions": {
+        "tsBuildInfoFile": "./node_modules/.cache/tsconfig.app.json.tsbuildinfo",
         "useDefineForClassFields": true,
         "skipLibCheck": true,
         "allowImportingTsExtensions": true,
@@ -13,9 +14,9 @@
         "noFallthroughCasesInSwitch": true,
         "target": "ESNext",
         "module": "ESNext",
-        "moduleResolution": "Node",
+        "moduleResolution": "bundler",
         "jsx": "react-jsx",
-        "types": ["vite/client", "jest", "node"],
+        "types": ["vite/client", "vitest/globals", "node"],
         "lib": ["DOM", "ESNext"],
         "paths": {
             "@/*": ["./src/*"]

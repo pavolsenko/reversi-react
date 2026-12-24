@@ -16,9 +16,10 @@ interface GameSettingsProps {
     difficulty: Difficulty;
     onDifficultyChange: (
         event: MouseEvent<HTMLElement>,
-        difficulty: Difficulty,
+        difficulty: Difficulty | null,
     ) => void;
     onResetClick: () => void;
+    thinking: boolean;
     isResetDisabled: boolean;
 }
 
@@ -43,7 +44,7 @@ export function GameSettings(props: GameSettingsProps) {
                 onChange={props.onDifficultyChange}
                 size={'small'}
                 color={'primary'}
-                disabled={props.isResetDisabled}
+                disabled={props.thinking}
             >
                 <ToggleButton value={Difficulty.EASY}>Easy</ToggleButton>
                 <ToggleButton value={Difficulty.MEDIUM}>Medium</ToggleButton>

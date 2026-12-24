@@ -1,17 +1,6 @@
-import { MinMaxWorkerData, MinMaxWorkerResult } from '@/interfaces/game';
-import { negamax } from '@/helpers/game';
+import { findBestMoveForPlayer } from '@/helpers/game';
+import { BLACK, Board, Difficulty } from '@/interfaces/game';
 
-onmessage = (event: MessageEvent<MinMaxWorkerData>) => {
-    const { board, depth, player, alpha, beta } = event.data;
-
-    try {
-        const score = negamax(board, depth, alpha, beta, player);
-        const result: MinMaxWorkerResult = { score };
-        postMessage(result);
-    } catch (err) {
-        const result: MinMaxWorkerResult = {
-            error: (err as Error).message,
-        };
-        postMessage(result);
-    }
+onmessage = ({ data }: MessageEvent<Board>) => {
+    postMessage(findBestMoveForPlayer(data, BLACK, Difficulty.HARD));
 };

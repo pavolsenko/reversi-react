@@ -1,23 +1,17 @@
-import {
-    countItemsOnBoard,
-    getStartGame,
-    getValidMovesForPlayer,
-} from '@/helpers/board';
-import { useCallback, useEffect, useState } from 'react';
-
+import { countItemsOnBoard, getStartGame, isValidMove } from '@/helpers/board';
+import { useEffect, useState } from 'react';
 import {
     applyMoveForPlayer,
-    getDifficultyDepth,
+    nextPlayer,
     findBestMoveForPlayer,
-    isGameOver as checkIsGameOver,
 } from '@/helpers/game';
 import {
     BLACK,
     Difficulty,
-    EMPTY,
     Board,
     Player,
     WHITE,
+    Move,
 } from '@/interfaces/game';
 
 interface UseGame {
@@ -34,119 +28,71 @@ interface UseGame {
 }
 
 export function useGame(): UseGame {
-    const [board, setBoard] = useState<Board>(getStartGame());
-    const [currentPlayer, setCurrentPlayer] = useState<Player>(WHITE);
-    const [whiteCount, setWhiteCount] = useState<number>(2);
-    const [blackCount, setBlackCount] = useState<number>(2);
-    const [isGameOver, setIsGameOver] = useState<boolean>(false);
-    const [difficulty, setDifficulty] = useState<Difficulty>(Difficulty.EASY);
-    const [isMoveInProgress, setIsMoveInProgress] = useState<boolean>(false);
+    const [board, setBoard] = useState(getStartGame);
+    const [last, setLast] = useState<Player>(BLACK);
+    const [difficulty, setDifficulty] = useState(Difficulty.EASY);
+    const turn = nextPlayer(board, last);
 
-    const onWhiteMove = useCallback(
-        (x: number, y: number) => {
-            if (currentPlayer !== WHITE || isMoveInProgress) {
-                return;
-            }
-            if (board[x][y] !== EMPTY) {
-                return;
-            }
-
-            const validMoves = getValidMovesForPlayer(board, WHITE).filter(
-                (move) => move.x === x && move.y === y,
-            );
-
-            if (validMoves.length === 0) {
-                return;
-            }
-
-            const newBoard = applyMoveForPlayer(board, WHITE, { x, y });
-            const newBlackValidMoves = getValidMovesForPlayer(newBoard, BLACK);
-
-            setBoard(newBoard);
-
-            if (newBlackValidMoves.length > 0) {
-                setIsMoveInProgress(true);
-                setCurrentPlayer(BLACK);
-            }
-        },
-        [board, currentPlayer, isMoveInProgress],
-    );
+    function onWhiteMove(x: number, y: number) {
+        const move = { x, y };
+        if (turn !== WHITE || !isValidMove(board, move, WHITE)) return;
+        setBoard(applyMoveForPlayer(board, WHITE, move));
+        setLast(WHITE);
+    }
 
     useEffect(() => {
-        if (currentPlayer !== BLACK) {
-            return;
+        if (turn !== BLACK) return;
+        let worker: Worker | undefined;
+        let active = true;
+        function play(move: Move | null) {
+            if (!active || !move) return;
+            active = false;
+            worker?.terminate();
+            setBoard(applyMoveForPlayer(board, BLACK, move));
+            setLast(BLACK);
         }
-
-        const blackValidMoves = getValidMovesForPlayer(board, BLACK);
-
-        if (blackValidMoves.length === 0) {
-            setCurrentPlayer(WHITE);
-            setIsMoveInProgress(false);
-            return;
+        function fallback() {
+            play(findBestMoveForPlayer(board, BLACK, Difficulty.MEDIUM));
         }
-
-        const timeoutId = setTimeout(async () => {
-            const numberOfMoves =
-                countItemsOnBoard(board, WHITE) +
-                countItemsOnBoard(board, BLACK);
-
-            let blackMove = await findBestMoveForPlayer(
-                board,
-                BLACK,
-                getDifficultyDepth(difficulty, numberOfMoves),
-                difficulty,
-            );
-
-            if (!blackMove) {
-                blackMove =
-                    blackValidMoves[
-                        Math.floor(Math.random() * blackValidMoves.length)
-                    ];
+        const timer = setTimeout(() => {
+            if (difficulty !== Difficulty.HARD) {
+                play(findBestMoveForPlayer(board, BLACK, difficulty));
+                return;
             }
-
-            setBoard((prevBoard) => {
-                const newBoard = applyMoveForPlayer(
-                    prevBoard,
-                    BLACK,
-                    blackMove!,
+            try {
+                worker = new Worker(
+                    new URL('../helpers/minmax.worker.ts', import.meta.url),
+                    { type: 'module' },
                 );
-                setCurrentPlayer(WHITE);
-                setIsMoveInProgress(false);
-                return newBoard;
-            });
-        }, 100);
-
-        return () => clearTimeout(timeoutId);
-    }, [board, currentPlayer, difficulty]);
-
-    useEffect(() => {
-        setWhiteCount(countItemsOnBoard(board, WHITE));
-        setBlackCount(countItemsOnBoard(board, BLACK));
-    }, [board]);
-
-    useEffect(() => {
-        setIsGameOver(checkIsGameOver(board));
-    }, [board]);
+                worker.onmessage = ({ data }: MessageEvent<Move>) => play(data);
+                worker.onerror = fallback;
+                worker.postMessage(board);
+            } catch {
+                fallback();
+            }
+        }, 0);
+        return () => {
+            active = false;
+            clearTimeout(timer);
+            worker?.terminate();
+        };
+    }, [turn, board, difficulty]);
 
     function resetGame() {
-        setIsGameOver(false);
         setBoard(getStartGame());
-        setCurrentPlayer(WHITE);
-        setWhiteCount(2);
-        setBlackCount(2);
-        setIsMoveInProgress(false);
+        setLast(BLACK);
     }
 
     return {
         resetGame,
-        isGameOver,
+        isGameOver: turn === null,
         onWhiteMove,
         board,
-        whiteCount,
-        blackCount,
-        currentPlayer,
+        whiteCount: countItemsOnBoard(board, WHITE),
+        blackCount: countItemsOnBoard(board, BLACK),
+        currentPlayer: turn ?? last,
         difficulty,
         setDifficulty,
-        isMoveInProgress,
+        isMoveInProgress: turn === BLACK,
     };
 }

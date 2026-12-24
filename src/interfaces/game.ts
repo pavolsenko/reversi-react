@@ -18,16 +18,3 @@ export enum Difficulty {
     MEDIUM,
     HARD,
 }
-
-export interface MinMaxWorkerData {
-    board: Board;
-    depth: number;
-    player: Player;
-    alpha: number;
-    beta: number;
-}
-
-export interface MinMaxWorkerResult {
-    score?: number;
-    error?: string;
-}

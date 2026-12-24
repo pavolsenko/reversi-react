@@ -1,12 +1,12 @@
 {
     "extends": "./tsconfig.app.json",
     "compilerOptions": {
-        "lib": ["ESNext"],
+        "lib": ["ESNext","WebWorker"],
         "types": [],
         "jsx": "preserve",
         "noEmit": true,
         "module": "ESNext",
-        "moduleResolution": "Node"
+        "moduleResolution": "bundler"
     },
     "include": ["src/**/*.worker.ts"]
 }

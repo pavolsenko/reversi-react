@@ -1,14 +1,15 @@
 import {
-    applyMoveForPlayer,
-    getDifficultyDepth,
     getStartGame,
     getValidMovesForPlayer,
     isValidMove,
+} from '@/helpers/board';
+import {
+    applyMoveForPlayer,
+    findBestMoveForPlayer,
     negamax,
-    orderMoves,
+    nextPlayer,
 } from '@/helpers/game';
-import { BLACK, WHITE, Move, Difficulty } from '@/interfaces/game';
-
+import { BLACK, WHITE, EMPTY, Difficulty, Board } from '@/interfaces/game';
 describe('game.helper:', () => {
     describe('isValidMove', () => {
         it('should return false for occupied square', () => {
@@ -18,7 +19,7 @@ describe('game.helper:', () => {
 
         it('should return true for valid opening move', () => {
             const board = getStartGame();
-            expect(isValidMove(board, { x: 2, y: 3 }, WHITE)).toBe(true);
+            expect(isValidMove(board, { x: 2, y: 4 }, WHITE)).toBe(true);
         });
 
         it('should return false for move not flipping anything', () => {
@@ -52,52 +53,84 @@ describe('game.helper:', () => {
         });
     });
 
-    describe('orderMoves', () => {
-        it('prioritizes corner moves over others', () => {
-            const board = getStartGame();
-            const moves: Move[] = [
-                { x: 0, y: 0 },
-                { x: 2, y: 3 },
-            ];
-            const [first] = orderMoves(moves, board, BLACK, Difficulty.MEDIUM);
-            expect(first).toEqual({ x: 0, y: 0 });
-        });
+    it('passes back to black and ends when neither player can move', () => {
+        const board: Board = Array.from({ length: 8 }, () =>
+            Array(8).fill(BLACK),
+        );
+        board[0][0] = EMPTY;
+        board[0][1] = WHITE;
+        expect(nextPlayer(board, BLACK)).toBe(BLACK);
+        expect(findBestMoveForPlayer(board, WHITE, Difficulty.HARD)).toBeNull();
+        const end = applyMoveForPlayer(board, BLACK, { x: 0, y: 0 });
+        expect(nextPlayer(end, BLACK)).toBeNull();
+        expect(negamax(board, 1, -Infinity, Infinity, WHITE)).toBe(
+            -negamax(end, 0, -Infinity, Infinity, BLACK),
+        );
     });
 
-    describe('minmax', () => {
-        it('returns a numerical score', () => {
-            const board = getStartGame();
-            const score = negamax(board, 1, -Infinity, Infinity, BLACK);
-            expect(typeof score).toBe('number');
+    it('takes a corner on medium and returns a legal fallback at timeout', () => {
+        const board = getStartGame();
+        board[0][1] = WHITE;
+        board[0][2] = BLACK;
+        expect(findBestMoveForPlayer(board, BLACK, Difficulty.MEDIUM)).toEqual({
+            x: 0,
+            y: 0,
         });
+        expect(findBestMoveForPlayer(board, BLACK, Difficulty.HARD, 0)).toEqual(
+            { x: 0, y: 0 },
+        );
+    });
 
-        it('returns higher score if player has more pieces', () => {
-            const board = getStartGame();
-            const strongerBoard = applyMoveForPlayer(board, BLACK, {
-                x: 2,
-                y: 3,
-            });
-            const originalScore = negamax(board, 1, -Infinity, Infinity, BLACK);
-            const strongerScore = negamax(
-                strongerBoard,
-                1,
+    it('chooses randomly among legal moves on easy', () => {
+        const board = getStartGame();
+        const moves = getValidMovesForPlayer(board, BLACK);
+        const random = vi
+            .spyOn(Math, 'random')
+            .mockReturnValueOnce(0)
+            .mockReturnValueOnce(0.999);
+        try {
+            expect(
+                findBestMoveForPlayer(board, BLACK, Difficulty.EASY),
+            ).toEqual(moves[0]);
+            expect(
+                findBestMoveForPlayer(board, BLACK, Difficulty.EASY),
+            ).toEqual(moves.at(-1));
+        } finally {
+            random.mockRestore();
+        }
+    });
+
+    it('looks beyond the immediate corner on hard to improve the final margin', () => {
+        const fields = { w: WHITE, b: BLACK, e: EMPTY } as const;
+        const board: Board = [
+            'wwwwwwwb',
+            'wwwwwwwb',
+            'wwwwwwwb',
+            'wbbbwwwb',
+            'wbwbwwwb',
+            'wwbwbwwb',
+            'wwwwwwwe',
+            'bbbweeee',
+        ].map((row) =>
+            Array.from(row, (c) => fields[c as keyof typeof fields]),
+        );
+        const medium = findBestMoveForPlayer(board, BLACK, Difficulty.MEDIUM)!;
+        const hard = findBestMoveForPlayer(
+            board,
+            BLACK,
+            Difficulty.HARD,
+            Infinity,
+        )!;
+        expect(medium).toEqual({ x: 7, y: 7 });
+        expect(hard).toEqual({ x: 7, y: 6 });
+        const margin = (move: typeof hard) =>
+            -negamax(
+                applyMoveForPlayer(board, BLACK, move),
+                4,
                 -Infinity,
                 Infinity,
-                BLACK,
+                WHITE,
             );
-            expect(strongerScore).toBeGreaterThanOrEqual(originalScore);
-        });
-    });
-
-    describe('getDifficultyDepth', () => {
-        it('returns correct depth for EASY early game', () => {
-            expect(
-                getDifficultyDepth(Difficulty.EASY, 5),
-            ).toBeGreaterThanOrEqual(2);
-        });
-
-        it('returns correct depth for HARD late game', () => {
-            expect(getDifficultyDepth(Difficulty.HARD, 50)).toBeGreaterThan(4);
-        });
+        expect(margin(hard)).toBeGreaterThan(margin(medium));
     });
 });
