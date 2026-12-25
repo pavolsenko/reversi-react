@@ -5,21 +5,19 @@ import {
     DIRECTIONS,
     X_SQUARES,
 } from '@/constants/game';
-import { countItemsOnBoard, getValidMovesForPlayer } from '@/helpers/board';
 import {
-    BLACK,
+    getOpponent,
+    countItemsOnBoard,
+    getValidMovesForPlayer,
+} from '@/helpers/board';
+import {
     EMPTY,
     Board,
     Difficulty,
     Field,
     Move,
     Player,
-    WHITE,
 } from '@/interfaces/game';
-
-export function getOpponent(player: Player): Player {
-    return player === BLACK ? WHITE : BLACK;
-}
 
 export function applyMoveForPlayer(
     board: Board,
@@ -70,14 +68,25 @@ function orderMoves(moves: Move[]) {
 
 const timeout = Symbol('search timeout');
 
-export function negamax(
+function finish<T>(search: Generator<void, T>): T {
+    let result = search.next();
+    while (!result.done) result = search.next();
+    return result.value;
+}
+
+export function negamax(...args: Parameters<typeof searchScore>) {
+    return finish(searchScore(...args));
+}
+
+function* searchScore(
     board: Board,
     depth: number,
     alpha: number,
     beta: number,
     player: Player,
     deadline = Infinity,
-): number {
+): Generator<void, number> {
+    yield;
     if (performance.now() >= deadline) throw timeout;
     const moves = getValidMovesForPlayer(board, player);
     const opponent = getOpponent(player);
@@ -88,7 +97,14 @@ export function negamax(
                 countItemsOnBoard(board, opponent);
             return Math.sign(margin) * 10000 + margin;
         }
-        return -negamax(board, depth, -beta, -alpha, opponent, deadline);
+        return -(yield* searchScore(
+            board,
+            depth,
+            -beta,
+            -alpha,
+            opponent,
+            deadline,
+        ));
     }
     if (depth === 0) return evaluateBoardAdvanced(board, player, moves.length);
     let best = -Infinity;
@@ -96,7 +112,14 @@ export function negamax(
         const child = applyMoveForPlayer(board, player, move);
         best = Math.max(
             best,
-            -negamax(child, depth - 1, -beta, -alpha, opponent, deadline),
+            -(yield* searchScore(
+                child,
+                depth - 1,
+                -beta,
+                -alpha,
+                opponent,
+                deadline,
+            )),
         );
         alpha = Math.max(alpha, best);
         if (alpha >= beta) break;
@@ -104,12 +127,16 @@ export function negamax(
     return best;
 }
 
-export function findBestMoveForPlayer(
+export function findBestMoveForPlayer(...args: Parameters<typeof searchMoves>) {
+    return finish(searchMoves(...args));
+}
+
+export function* searchMoves(
     board: Board,
     player: Player,
     difficulty: Difficulty,
     budgetMs = 200,
-): Move | null {
+): Generator<void, Move | null> {
     const moves = getValidMovesForPlayer(board, player);
     if (moves.length < 2) return moves[0] ?? null;
     if (difficulty === Difficulty.EASY)
@@ -129,14 +156,14 @@ export function findBestMoveForPlayer(
         let winner = best;
         try {
             for (const candidate of candidates) {
-                const value = -negamax(
+                const value = -(yield* searchScore(
                     candidate.child,
                     depth - 1,
                     -Infinity,
                     -score,
                     getOpponent(player),
                     deadline,
-                );
+                ));
                 if (value > score) {
                     score = value;
                     winner = candidate;

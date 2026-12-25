@@ -1,49 +1,68 @@
-import {
-    Button,
-    Dialog,
-    DialogActions,
-    DialogContent,
-    DialogTitle,
-    Typography,
-} from '@mui/material';
+import { useAppearance } from '@/theme';
+import { Pressable, Modal, Text, View } from 'react-native';
+import { gameOverDialogStyles } from './gameOverDialogStyles';
 
-export interface GameOverModalProps {
+interface Props {
     isGameOver: boolean;
-    onCloseClick: () => void;
-    onResetClick: () => void;
     whiteCount: number;
     blackCount: number;
+    onCloseClick: () => void;
+    onResetClick: () => void;
 }
 
-export function GameOverDialog(props: GameOverModalProps) {
-    function getWinText(): string {
-        if (props.whiteCount > props.blackCount) {
-            return 'White won';
-        }
-
-        if (props.blackCount > props.whiteCount) {
-            return 'Black won';
-        }
-
-        return 'Draw';
-    }
-
+export function GameOverDialog({
+    isGameOver,
+    whiteCount,
+    blackCount,
+    onCloseClick,
+    onResetClick,
+}: Props) {
+    const { t, colors } = useAppearance();
+    const styles = gameOverDialogStyles(colors);
+    const outcome =
+        whiteCount === blackCount
+            ? t.draw
+            : whiteCount > blackCount
+              ? t.whiteWon
+              : t.blackWon;
     return (
-        <Dialog open={props.isGameOver}>
-            <DialogTitle>Game Over</DialogTitle>
-            <DialogContent>
-                <Typography variant={'h5'}>
-                    {getWinText() +
-                        ' ' +
-                        props.whiteCount +
-                        ':' +
-                        props.blackCount}
-                </Typography>
-            </DialogContent>
-            <DialogActions>
-                <Button onClick={props.onResetClick}>Reset Game</Button>
-                <Button onClick={props.onCloseClick}>Close</Button>
-            </DialogActions>
-        </Dialog>
+        <Modal
+            visible={isGameOver}
+            transparent
+            animationType="fade"
+            onRequestClose={onCloseClick}
+        >
+            <View style={styles.overlay}>
+                <View style={styles.dialog}>
+                    <Text style={styles.title}>{outcome}</Text>
+                    <Text style={styles.score}>
+                        {t.whiteName} {whiteCount} · {t.blackName} {blackCount}
+                    </Text>
+                    <Pressable
+                        accessibilityRole="button"
+                        onPress={onResetClick}
+                        style={({ pressed }) => [
+                            styles.button,
+                            styles.primary,
+                            pressed && styles.pressed,
+                        ]}
+                    >
+                        <Text style={[styles.label, styles.primaryLabel]}>
+                            {t.newGame}
+                        </Text>
+                    </Pressable>
+                    <Pressable
+                        accessibilityRole="button"
+                        onPress={onCloseClick}
+                        style={({ pressed }) => [
+                            styles.button,
+                            pressed && styles.pressed,
+                        ]}
+                    >
+                        <Text style={styles.label}>{t.viewBoard}</Text>
+                    </Pressable>
+                </View>
+            </View>
+        </Modal>
     );
 }

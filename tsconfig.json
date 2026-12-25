@@ -1,12 +1,8 @@
 {
-    "files": [],
-    "compilerOptions": {
-        "esModuleInterop": true,
-        "jsx": "react-jsx",
-        "types": ["node", "vitest/globals"]
-    },
-    "references": [
-        { "path": "./tsconfig.app.json" },
-        { "path": "./tsconfig.node.json" }
-    ]
+  "extends": "expo/tsconfig.base",
+  "compilerOptions": {
+    "strict": true,
+    "paths": { "@/*": ["./src/*"] },
+    "types": ["jest", "react", "react-native"]
+  }
 }

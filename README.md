@@ -1,9 +1,23 @@
-# Reversi React + Vite + TypeScript
+# Reversi
 
-Play White against one of three opponents. You can change difficulty before the first move or between turns. A player with no legal move passes automatically.
+An Expo SDK 58 game for Android, iOS and web. Play white against the computer. Dots mark legal moves. Turns pass automatically when a player has no legal move.
+
+## Run locally
+
+Install dependencies with `npm ci`, then run `npm start`. Scan the QR code with an SDK 58 compatible Expo Go installation or use the terminal shortcuts to launch a platform.
+
+- `npm run android` opens a connected Android device or emulator.
+- `npm run ios` opens the iOS Simulator on macOS.
+- `npm run web` opens the game in a browser.
+
+## Difficulty
+
+Change difficulty before the opening move or between turns.
 
 - Easy picks a random legal move.
-- Medium evaluates each possible move using position, mobility and disc counts.
-- Hard uses iterative deepening and alpha-beta pruning in a web worker. It searches up to eight moves ahead with a 200 ms search budget.
+- Medium evaluates position, mobility and disc counts one move ahead.
+- Hard uses iterative deepening and alpha-beta pruning up to eight moves ahead. The search yields to the UI roughly every 8 ms within a 200 ms budget.
 
-Run `npm install` and `npm start` to play locally. Run `npm test` for the Vitest suite with coverage.
+## Checks
+
+Run `npm test` for Jest coverage or `npm run test:watch` during development. Run `npm run typecheck`, `npm run eslint` and `npm run prettier` for static checks. Run `npm run build` to type-check and export all three platforms to `dist/`.

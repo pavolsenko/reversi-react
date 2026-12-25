@@ -1,18 +1,7 @@
 import { countItemsOnBoard, getStartGame, isValidMove } from '@/helpers/board';
 import { useEffect, useState } from 'react';
-import {
-    applyMoveForPlayer,
-    nextPlayer,
-    findBestMoveForPlayer,
-} from '@/helpers/game';
-import {
-    BLACK,
-    Difficulty,
-    Board,
-    Player,
-    WHITE,
-    Move,
-} from '@/interfaces/game';
+import { applyMoveForPlayer, nextPlayer, searchMoves } from '@/helpers/game';
+import { BLACK, Difficulty, Board, Player, WHITE } from '@/interfaces/game';
 
 interface UseGame {
     resetGame: () => void;
@@ -27,10 +16,10 @@ interface UseGame {
     isMoveInProgress: boolean;
 }
 
-export function useGame(): UseGame {
+export function useGame(defaultDifficulty = Difficulty.EASY): UseGame {
     const [board, setBoard] = useState(getStartGame);
     const [last, setLast] = useState<Player>(BLACK);
-    const [difficulty, setDifficulty] = useState(Difficulty.EASY);
+    const [difficulty, setDifficulty] = useState(defaultDifficulty);
     const turn = nextPlayer(board, last);
 
     function onWhiteMove(x: number, y: number) {
@@ -42,43 +31,29 @@ export function useGame(): UseGame {
 
     useEffect(() => {
         if (turn !== BLACK) return;
-        let worker: Worker | undefined;
-        let active = true;
-        function play(move: Move | null) {
-            if (!active || !move) return;
-            active = false;
-            worker?.terminate();
-            setBoard(applyMoveForPlayer(board, BLACK, move));
-            setLast(BLACK);
+        const search = searchMoves(board, BLACK, difficulty);
+        function advance() {
+            const end = performance.now() + 8;
+            do {
+                const result = search.next();
+                if (result.done) {
+                    if (result.value) {
+                        setBoard(
+                            applyMoveForPlayer(board, BLACK, result.value),
+                        );
+                        setLast(BLACK);
+                    }
+                    return;
+                }
+            } while (performance.now() < end);
+            timer = setTimeout(advance, 0);
         }
-        function fallback() {
-            play(findBestMoveForPlayer(board, BLACK, Difficulty.MEDIUM));
-        }
-        const timer = setTimeout(() => {
-            if (difficulty !== Difficulty.HARD) {
-                play(findBestMoveForPlayer(board, BLACK, difficulty));
-                return;
-            }
-            try {
-                worker = new Worker(
-                    new URL('../helpers/minmax.worker.ts', import.meta.url),
-                    { type: 'module' },
-                );
-                worker.onmessage = ({ data }: MessageEvent<Move>) => play(data);
-                worker.onerror = fallback;
-                worker.postMessage(board);
-            } catch {
-                fallback();
-            }
-        }, 0);
-        return () => {
-            active = false;
-            clearTimeout(timer);
-            worker?.terminate();
-        };
+        let timer = setTimeout(advance, 150);
+        return () => clearTimeout(timer);
     }, [turn, board, difficulty]);
 
     function resetGame() {
+        setDifficulty(defaultDifficulty);
         setBoard(getStartGame());
         setLast(BLACK);
     }

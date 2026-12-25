@@ -1,42 +1,62 @@
-import { ReactNode } from 'react';
-import { Box, useTheme } from '@mui/material';
-
-import { Board } from '@/interfaces/game';
-import { GridItem } from '@/components/grid/GridItem';
-
+import { useAppearance } from '@/theme';
+import { Pressable, View } from 'react-native';
+import { isValidMove } from '@/helpers/board';
+import { Board, EMPTY, WHITE } from '@/interfaces/game';
 import { gridStyles } from './gridStyles';
 
-export interface GridProps {
+interface GridProps {
     board: Board;
-    onFieldClick: (x: number, y: number) => void;
+    enabled: boolean;
+    showMoves: boolean;
+    onMove: (x: number, y: number) => void;
 }
 
-export function Grid(props: GridProps) {
-    const theme = useTheme();
-
-    function onClick(x: number, y: number) {
-        return function () {
-            props.onFieldClick(x, y);
-        };
-    }
-
-    function renderGridItems(): ReactNode[] {
-        const result: ReactNode[] = [];
-
-        for (let y = 0; y < 8; y++) {
-            for (let x = 0; x < 8; x++) {
-                result.push(
-                    <GridItem
-                        key={'item' + x.toString() + y.toString()}
-                        field={props.board[x][y]}
-                        onClick={onClick(x, y)}
-                    />,
-                );
-            }
-        }
-
-        return result;
-    }
-
-    return <Box sx={gridStyles(theme)}>{renderGridItems()}</Box>;
+export function Grid({ board, enabled, showMoves, onMove }: GridProps) {
+    const { t } = useAppearance();
+    return (
+        <View style={gridStyles.board}>
+            {board[0].map((_, y) => (
+                <View
+                    key={y}
+                    style={gridStyles.row}
+                >
+                    {board.map((column, x) => {
+                        const field = column[y];
+                        const legal =
+                            enabled && isValidMove(board, { x, y }, WHITE);
+                        const hint = showMoves && legal;
+                        const label = String.fromCharCode(65 + x) + (y + 1);
+                        return (
+                            <Pressable
+                                key={x}
+                                accessibilityRole="button"
+                                accessibilityLabel={
+                                    label + ', ' + (hint ? t.legal : t[field])
+                                }
+                                disabled={!legal}
+                                onPress={() => onMove(x, y)}
+                                style={({ pressed }) => [
+                                    gridStyles.cell,
+                                    pressed && legal && gridStyles.pressed,
+                                ]}
+                            >
+                                {field !== EMPTY ? (
+                                    <View
+                                        style={[
+                                            gridStyles.disc,
+                                            field === WHITE
+                                                ? gridStyles.white
+                                                : gridStyles.black,
+                                        ]}
+                                    />
+                                ) : (
+                                    hint && <View style={gridStyles.hint} />
+                                )}
+                            </Pressable>
+                        );
+                    })}
+                </View>
+            ))}
+        </View>
+    );
 }

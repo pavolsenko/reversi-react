@@ -1,0 +1,9 @@
+import { StyleSheet } from 'react-native';
+import { Palette } from './theme';
+export const appStyles = (colors: Palette) =>
+    StyleSheet.create({
+        container: { flex: 1, backgroundColor: colors.surface },
+        screen: { flex: 1, backgroundColor: colors.background },
+    });
+export const statusBarStyles = { dark: 'light', light: 'dark' } as const;
+export const screenStyles = StyleSheet.create({ content: { flex: 1 } });

@@ -84,7 +84,7 @@ describe('game.helper:', () => {
     it('chooses randomly among legal moves on easy', () => {
         const board = getStartGame();
         const moves = getValidMovesForPlayer(board, BLACK);
-        const random = vi
+        const random = jest
             .spyOn(Math, 'random')
             .mockReturnValueOnce(0)
             .mockReturnValueOnce(0.999);

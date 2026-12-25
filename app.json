@@ -1,0 +1,9 @@
+{
+  "expo": {
+    "name": "Reversi",
+    "slug": "reversi",
+    "version": "1.0.0",
+    "userInterfaceStyle": "automatic",
+    "ios": { "supportsTablet": true }
+  }
+}

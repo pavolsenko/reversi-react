@@ -1,5 +1,5 @@
 import { CORNERS, DIRECTIONS } from '@/constants/game';
-import { getOpponent } from '@/helpers/game';
+
 import {
     BLACK,
     Board,
@@ -9,6 +9,10 @@ import {
     Player,
     WHITE,
 } from '@/interfaces/game';
+
+export function getOpponent(player: Player): Player {
+    return player === BLACK ? WHITE : BLACK;
+}
 
 export function isCorner(move: Move): boolean {
     return CORNERS.some((corner) => corner.x === move.x && corner.y === move.y);
