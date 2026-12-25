@@ -15,6 +15,7 @@
     "prettier": "prettier src index.ts --check",
     "prettier:fix": "prettier src index.ts --write",
     "test": "jest --runInBand --coverage",
+    "test:web": "jest --config jest.web.config.js --runInBand",
     "test:watch": "jest --watch"
   },
   "jest": {

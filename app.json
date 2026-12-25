@@ -4,6 +4,16 @@
     "slug": "reversi",
     "version": "1.0.0",
     "userInterfaceStyle": "automatic",
-    "ios": { "supportsTablet": true }
+    "ios": {
+      "supportsTablet": true
+    },
+    "extra": {
+      "eas": {
+        "projectId": "91647467-37c9-4aaa-883d-1f5212af314d"
+      }
+    },
+    "android": {
+      "package": "com.pavol.senko.reversi"
+    }
   }
 }

@@ -1,5 +1,4 @@
-import { CORNERS, DIRECTIONS } from '@/constants/game';
-
+import { BOARD_SIZE, CORNERS, DIRECTIONS } from '@/constants/game';
 import {
     BLACK,
     Board,
@@ -19,11 +18,17 @@ export function isCorner(move: Move): boolean {
 }
 
 export function getStartGame(): Board {
-    const board: Board = Array.from({ length: 8 }, () => Array(8).fill(EMPTY));
-    board[3][3] = WHITE;
-    board[3][4] = BLACK;
-    board[4][3] = BLACK;
-    board[4][4] = WHITE;
+    const board: Board = Array.from({ length: BOARD_SIZE }, () =>
+        Array(BOARD_SIZE).fill(EMPTY),
+    );
+
+    const middle = BOARD_SIZE / 2;
+
+    board[middle - 1][middle - 1] = WHITE;
+    board[middle - 1][middle] = BLACK;
+    board[middle][middle - 1] = BLACK;
+    board[middle][middle] = WHITE;
+
     return board;
 }
 
@@ -37,18 +42,24 @@ export function countItemsOnBoard(board: Board, player: Player): number {
 }
 
 export function isValidMove(board: Board, move: Move, player: Player): boolean {
-    if (board[move.x][move.y] !== EMPTY) {
+    if (
+        !Number.isInteger(move.x) ||
+        !Number.isInteger(move.y) ||
+        board[move.x]?.[move.y] !== EMPTY
+    ) {
         return false;
     }
 
     const opponent = getOpponent(player);
+
     for (const [dx, dy] of DIRECTIONS) {
         let x: number = move.x + dx;
         let y: number = move.y + dy;
         let seenOpponent: boolean = false;
 
-        while (x >= 0 && y >= 0 && x < 8 && y < 8) {
+        while (x >= 0 && y >= 0 && x < BOARD_SIZE && y < BOARD_SIZE) {
             const current = board[x][y];
+
             if (current === opponent) {
                 seenOpponent = true;
             } else if (current === player && seenOpponent) {
@@ -56,21 +67,25 @@ export function isValidMove(board: Board, move: Move, player: Player): boolean {
             } else {
                 break;
             }
+
             x += dx;
             y += dy;
         }
     }
+
     return false;
 }
 
 export function getValidMovesForPlayer(board: Board, player: Player): Move[] {
     const moves: Move[] = [];
-    for (let x = 0; x < 8; x++) {
-        for (let y = 0; y < 8; y++) {
+
+    for (let x = 0; x < BOARD_SIZE; x++) {
+        for (let y = 0; y < BOARD_SIZE; y++) {
             if (isValidMove(board, { x, y }, player)) {
                 moves.push({ x, y });
             }
         }
     }
+
     return moves;
 }

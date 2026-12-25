@@ -1,5 +1,25 @@
 import { Move } from '@/interfaces/game';
 
+export const BOARD_SIZE = 8;
+
+export const SEARCH = { budget: 200, depth: 8, slice: 8, delay: 150 };
+
+export const WEIGHTS = {
+    win: 10000,
+    corner: 500,
+    x: 150,
+    c: 60,
+    lateFactor: 0.4,
+    mobility: 2,
+    earlyMobility: 4,
+    middleMobility: 3,
+    lateParity: 4,
+    middleParity: 1.5,
+    late: 16,
+    middle: 32,
+    edgeThreshold: 20,
+};
+
 export const DIRECTIONS: number[][] = [
     [-1, -1],
     [-1, 0],

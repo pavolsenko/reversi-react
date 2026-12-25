@@ -1,73 +1,86 @@
-import { countItemsOnBoard, getStartGame, isValidMove } from '@/helpers/board';
-import { useEffect, useState } from 'react';
-import { applyMoveForPlayer, nextPlayer, searchMoves } from '@/helpers/game';
-import { BLACK, Difficulty, Board, Player, WHITE } from '@/interfaces/game';
+import { useCallback, useEffect, useState } from 'react';
 
-interface UseGame {
-    resetGame: () => void;
-    isGameOver: boolean;
-    onWhiteMove: (x: number, y: number) => void;
-    currentPlayer: Player;
-    board: Board;
-    whiteCount: number;
-    blackCount: number;
-    difficulty: Difficulty;
-    setDifficulty: (difficulty: Difficulty) => void;
-    isMoveInProgress: boolean;
-}
+import { SEARCH } from '@/constants/game';
+import { searchMoves } from '@/helpers/game';
+import { playMove, Session, startGame, undoTurn } from '@/helpers/session';
+import { BLACK, Difficulty, WHITE } from '@/interfaces/game';
 
-export function useGame(defaultDifficulty = Difficulty.EASY): UseGame {
-    const [board, setBoard] = useState(getStartGame);
-    const [last, setLast] = useState<Player>(BLACK);
-    const [difficulty, setDifficulty] = useState(defaultDifficulty);
-    const turn = nextPlayer(board, last);
+export function useGame(
+    defaultDifficulty = Difficulty.EASY,
+    active = true,
+    initial?: Session,
+) {
+    const [session, setSession] = useState(
+        () => initial ?? startGame(defaultDifficulty),
+    );
 
-    function onWhiteMove(x: number, y: number) {
-        const move = { x, y };
-        if (turn !== WHITE || !isValidMove(board, move, WHITE)) return;
-        setBoard(applyMoveForPlayer(board, WHITE, move));
-        setLast(WHITE);
-    }
+    const onWhiteMove = useCallback((x: number, y: number) => {
+        setSession((current) =>
+            current.turn === WHITE ? playMove(current, { x, y }) : current,
+        );
+    }, []);
 
     useEffect(() => {
-        if (turn !== BLACK) return;
-        const search = searchMoves(board, BLACK, difficulty);
+        if (!active || session.turn !== BLACK) return;
+
+        const search = searchMoves(
+            session.board,
+            BLACK,
+            session.difficulty,
+            SEARCH.budget,
+            session.legalMoves,
+        );
+
         function advance() {
-            const end = performance.now() + 8;
+            const end = performance.now() + SEARCH.slice;
+
             do {
                 const result = search.next();
+
                 if (result.done) {
-                    if (result.value) {
-                        setBoard(
-                            applyMoveForPlayer(board, BLACK, result.value),
+                    const move = result.value;
+
+                    if (move) {
+                        setSession((current) =>
+                            current === session
+                                ? playMove(current, move)
+                                : current,
                         );
-                        setLast(BLACK);
                     }
+
                     return;
                 }
             } while (performance.now() < end);
+
             timer = setTimeout(advance, 0);
         }
-        let timer = setTimeout(advance, 150);
+
+        let timer = setTimeout(advance, SEARCH.delay);
+
         return () => clearTimeout(timer);
-    }, [turn, board, difficulty]);
+    }, [active, session]);
 
     function resetGame() {
-        setDifficulty(defaultDifficulty);
-        setBoard(getStartGame());
-        setLast(BLACK);
+        setSession((current) => startGame(defaultDifficulty, current.stats));
+    }
+
+    function setDifficulty(difficulty: Difficulty) {
+        setSession((current) =>
+            current.difficulty === difficulty
+                ? current
+                : { ...current, difficulty },
+        );
     }
 
     return {
+        ...session,
+        session,
         resetGame,
-        isGameOver: turn === null,
-        onWhiteMove,
-        board,
-        whiteCount: countItemsOnBoard(board, WHITE),
-        blackCount: countItemsOnBoard(board, BLACK),
-        currentPlayer: turn ?? last,
-        difficulty,
         setDifficulty,
-        isMoveInProgress: turn === BLACK,
+        onWhiteMove,
+        undo: () => setSession(undoTurn),
+        isGameOver: session.turn === null,
+        isMoveInProgress: session.turn === BLACK,
+        currentPlayer: session.turn,
     };
 }

@@ -1,5 +1,6 @@
-import { cornerRadius } from '@/theme';
 import { StyleSheet } from 'react-native';
+
+import { cornerRadius } from '@/theme';
 
 export const gridStyles = StyleSheet.create({
     board: {
@@ -8,10 +9,10 @@ export const gridStyles = StyleSheet.create({
         backgroundColor: '#104735',
         padding: 6,
         borderRadius: cornerRadius,
-        gap: 1,
+        gap: 2,
         overflow: 'hidden',
     },
-    row: { flex: 1, flexDirection: 'row', gap: 1 },
+    row: { flex: 1, flexDirection: 'row', gap: 2 },
     cell: {
         flex: 1,
         alignItems: 'center',
@@ -19,14 +20,21 @@ export const gridStyles = StyleSheet.create({
         backgroundColor: '#218362',
     },
     pressed: { backgroundColor: '#49a681' },
-    disc: {
-        width: '80%',
-        aspectRatio: 1,
+    disc: { width: '80%', aspectRatio: 1 },
+    face: {
+        ...StyleSheet.absoluteFill,
         borderRadius: 999,
         borderBottomWidth: 3,
     },
     white: { backgroundColor: '#fffdf3', borderColor: '#d8d5c7' },
     black: { backgroundColor: '#192522', borderColor: '#081410' },
+    marker: {
+        position: 'absolute',
+        backgroundColor: '#ffce62',
+        width: '17%',
+        aspectRatio: 1,
+        borderRadius: 999,
+    },
     hint: {
         width: '21%',
         aspectRatio: 1,

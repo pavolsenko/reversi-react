@@ -10,6 +10,7 @@ import {
     nextPlayer,
 } from '@/helpers/game';
 import { BLACK, WHITE, EMPTY, Difficulty, Board } from '@/interfaces/game';
+
 describe('game.helper:', () => {
     describe('isValidMove', () => {
         it('should return false for occupied square', () => {
@@ -133,4 +134,21 @@ describe('game.helper:', () => {
             );
         expect(margin(hard)).toBeGreaterThan(margin(medium));
     });
+});
+
+it('reuses exact evaluations without changing the search result', () => {
+    const board = getStartGame();
+    const table = new Map<string, number>();
+    const expected = negamax(board, 4, -Infinity, Infinity, WHITE);
+
+    expect(negamax(board, 4, -Infinity, Infinity, WHITE, Infinity, table)).toBe(
+        expected,
+    );
+    expect(table.size).toBeGreaterThan(0);
+    expect(negamax(board, 4, -Infinity, Infinity, WHITE, Infinity, table)).toBe(
+        expected,
+    );
+    expect(negamax(board, 3, -Infinity, Infinity, BLACK, Infinity, table)).toBe(
+        negamax(board, 3, -Infinity, Infinity, BLACK),
+    );
 });
