@@ -1,9 +1,18 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, useRef } from 'react';
 
+import { BoardId } from '@/constants/boards';
+import { toggleFavorite, visitBoard } from '@/helpers/collection';
 import { SEARCH } from '@/constants/game';
 import { searchMoves } from '@/helpers/game';
-import { playMove, Session, startGame, undoTurn } from '@/helpers/session';
-import { BLACK, Difficulty, WHITE } from '@/interfaces/game';
+import {
+    playMove,
+    rematchGame,
+    Session,
+    startGame,
+    undoTurn,
+    tick,
+} from '@/helpers/session';
+import { BLACK, Difficulty, WHITE, Mode } from '@/interfaces/game';
 
 export function useGame(
     defaultDifficulty = Difficulty.EASY,
@@ -13,22 +22,72 @@ export function useGame(
     const [session, setSession] = useState(
         () => initial ?? startGame(defaultDifficulty),
     );
+    const lastTick = useRef(0);
 
-    const onWhiteMove = useCallback((x: number, y: number) => {
+    const { board, turn, legalMoves, difficulty, mode, local } = session;
+    const timeLeft = turn ? session.remaining[turn] : 0;
+
+    const updateClock = useCallback(() => {
+        const now = performance.now();
+        const elapsed = Math.floor(now - lastTick.current);
+
+        lastTick.current += elapsed;
         setSession((current) =>
-            current.turn === WHITE ? playMove(current, { x, y }) : current,
+            current.board === board ? tick(current, elapsed) : current,
         );
-    }, []);
+    }, [board]);
+
+    const onWhiteMove = useCallback(
+        (x: number, y: number) => {
+            if (mode === 'blitz') updateClock();
+            setSession((current) =>
+                current.turn === WHITE || current.local
+                    ? playMove(current, { x, y })
+                    : current,
+            );
+        },
+        [mode, updateClock],
+    );
 
     useEffect(() => {
-        if (!active || session.turn !== BLACK) return;
+        if (!active || mode !== 'blitz' || !turn) return;
 
+        lastTick.current = performance.now();
+
+        return updateClock;
+    }, [active, mode, turn, updateClock]);
+
+    useEffect(() => {
+        if (!active || mode !== 'blitz' || !turn) return;
+
+        const interval = setInterval(updateClock, 1000);
+        const deadline = setTimeout(updateClock, timeLeft);
+
+        return () => {
+            clearInterval(interval);
+            clearTimeout(deadline);
+        };
+    }, [active, mode, turn, timeLeft, updateClock]);
+
+    useEffect(() => {
+        if (!active || turn !== BLACK || local) return;
+
+        const delay =
+            mode === 'blitz'
+                ? Math.min(SEARCH.delay, timeLeft / 10)
+                : SEARCH.delay;
+        const budget =
+            mode === 'blitz'
+                ? Math.min(SEARCH.budget, timeLeft / 5)
+                : SEARCH.budget;
         const search = searchMoves(
-            session.board,
+            board,
             BLACK,
-            session.difficulty,
-            SEARCH.budget,
-            session.legalMoves,
+            difficulty,
+            budget,
+            legalMoves,
+            mode === 'reverse',
+            mode,
         );
 
         function advance() {
@@ -37,38 +96,83 @@ export function useGame(
             do {
                 const result = search.next();
 
-                if (result.done) {
-                    const move = result.value;
+                if (!result.done) continue;
 
-                    if (move) {
-                        setSession((current) =>
-                            current === session
-                                ? playMove(current, move)
-                                : current,
-                        );
-                    }
+                const move = result.value;
+                if (!move) return;
 
-                    return;
-                }
+                if (mode === 'blitz') updateClock();
+                setSession((current) =>
+                    current.board === board ? playMove(current, move) : current,
+                );
+
+                return;
             } while (performance.now() < end);
 
             timer = setTimeout(advance, 0);
         }
 
-        let timer = setTimeout(advance, SEARCH.delay);
+        let timer = setTimeout(advance, delay);
 
         return () => clearTimeout(timer);
-    }, [active, session]);
+    }, [
+        active,
+        board,
+        difficulty,
+        legalMoves,
+        local,
+        mode,
+        turn,
+        timeLeft,
+        updateClock,
+    ]);
 
-    function resetGame() {
-        setSession((current) => startGame(defaultDifficulty, current.stats));
+    function resetGame(
+        boardId?: BoardId,
+        newMode: Mode = 'standard',
+        puzzle = 0,
+        multiplayer = false,
+    ) {
+        setSession((current) => {
+            if (!boardId)
+                return startGame(
+                    current.difficulty,
+                    current.stats,
+                    current.boardId,
+                    current.mode,
+                    current.puzzle,
+                    current.collection,
+                    current.local,
+                );
+
+            const level =
+                newMode === 'endurance' ? Difficulty.EASY : defaultDifficulty;
+
+            return startGame(
+                level,
+                current.stats,
+                boardId,
+                newMode,
+                puzzle,
+                newMode === 'puzzle'
+                    ? current.collection
+                    : visitBoard(current.collection, boardId),
+                multiplayer,
+            );
+        });
     }
 
     function setDifficulty(difficulty: Difficulty) {
         setSession((current) =>
             current.difficulty === difficulty
                 ? current
-                : { ...current, difficulty },
+                : {
+                      ...current,
+                      difficulty,
+                      medalLevel: current.history.length
+                          ? Math.min(current.medalLevel, difficulty)
+                          : difficulty,
+                  },
         );
     }
 
@@ -76,11 +180,20 @@ export function useGame(
         ...session,
         session,
         resetGame,
+        toggleFavorite: (id: BoardId) =>
+            setSession((current) => ({
+                ...current,
+                collection: toggleFavorite(current.collection, id),
+            })),
+        rematch: () => setSession(rematchGame),
         setDifficulty,
         onWhiteMove,
-        undo: () => setSession(undoTurn),
+        undo: () => {
+            if (mode === 'blitz') updateClock();
+            setSession(undoTurn);
+        },
         isGameOver: session.turn === null,
-        isMoveInProgress: session.turn === BLACK,
+        isMoveInProgress: session.turn === BLACK && !local,
         currentPlayer: session.turn,
     };
 }

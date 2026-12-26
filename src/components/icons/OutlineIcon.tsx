@@ -9,7 +9,7 @@ interface OutlineIconProps {
 export function OutlineIcon(props: OutlineIconProps) {
     return (
         <Svg
-            accessible={false}
+            aria-hidden={true}
             width={props.size}
             height={props.size}
             viewBox="0 0 24 24"

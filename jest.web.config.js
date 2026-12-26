@@ -1,5 +1,6 @@
 module.exports = {
     preset: 'jest-expo/web',
+    coverageDirectory: '<rootDir>/.coverage',
     setupFilesAfterEnv: ['<rootDir>/jest.web.setup.js'],
     testMatch: ['**/*.test.web.tsx'],
     moduleNameMapper: {

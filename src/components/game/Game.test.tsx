@@ -21,7 +21,7 @@ function TestGame(props: TestGameProps) {
     return (
         <Game
             game={game}
-            onHome={jest.fn()}
+            onBack={jest.fn()}
         />
     );
 }
@@ -29,7 +29,7 @@ function TestGame(props: TestGameProps) {
 it('shows opening moves and locks input during the computer turn', async () => {
     await render(<TestGame />);
     expect(screen.getByLabelText('White 2, Black 2')).toBeTruthy();
-    for (const name of ['Home', 'Undo', 'New game']) {
+    for (const name of ['Back', 'Undo', 'New game']) {
         expect(screen.getByRole('button', { name })).toBeTruthy();
         expect(screen.queryByText(name)).toBeNull();
     }
@@ -76,6 +76,13 @@ it.each([
         await render(
             <GameDialog
                 mode="result"
+                outcome={
+                    whiteCount === blackCount
+                        ? 'draws'
+                        : whiteCount > blackCount
+                          ? 'wins'
+                          : 'losses'
+                }
                 whiteCount={whiteCount}
                 blackCount={blackCount}
                 onCloseClick={close}
@@ -96,9 +103,25 @@ it('starts immediately after a completed game without confirming', async () => {
     await render(<TestGame initial={session} />);
     await fireEvent.press(
         within(screen.getByTestId('game-dialog')).getByRole('button', {
-            name: 'New game',
+            name: 'Rematch',
         }),
     );
     expect(screen.queryByText('Restart the game?')).toBeNull();
     expect(screen.getByLabelText('White 2, Black 2')).toBeTruthy();
+});
+
+it('keeps the status line in the layout when viewing a finished board', async () => {
+    let session = startGame(Difficulty.EASY, undefined, 'classic', 'reverse');
+
+    while (session.turn) session = playMove(session, session.legalMoves[0]);
+
+    await render(<TestGame initial={session} />);
+    await fireEvent.press(screen.getByText('View board'));
+
+    expect(screen.queryByText('Fewest discs wins')).toBeNull();
+    expect(
+        screen.getByText('Fewest discs wins', { includeHiddenElements: true }),
+    ).toHaveStyle({ opacity: 0 });
+    await fireEvent.press(screen.getByRole('button', { name: 'New game' }));
+    expect(screen.getByText('Fewest discs wins')).toBeVisible();
 });

@@ -1,6 +1,5 @@
 import { StyleSheet } from 'react-native';
 
-import { fonts } from '@/fonts';
 import { cornerRadius, themedStyles } from '@/theme';
 
 export const iconSize = 23;
@@ -10,24 +9,43 @@ export const bottomMenuStyles = themedStyles((colors) =>
         bar: {
             flexDirection: 'row',
             justifyContent: 'center',
+        },
+        background: {
+            ...StyleSheet.absoluteFill,
+            top: 22,
             backgroundColor: colors.surface,
             borderTopWidth: 1,
             borderColor: colors.border,
+        },
+        action: {
+            flex: 1.2,
+            maxWidth: 160,
+            alignItems: 'center',
+            paddingBottom: 10,
+        },
+        play: {
+            width: 64,
+            height: 64,
+            borderRadius: 32,
+            borderWidth: 4,
+            borderColor: colors.surface,
+            backgroundColor: colors.accent,
+            alignItems: 'center',
+            justifyContent: 'center',
         },
         tab: {
             flex: 1,
             maxWidth: 200,
             alignItems: 'center',
-            gap: 4,
-            paddingVertical: 10,
+            paddingTop: 22,
+            justifyContent: 'center',
+            minHeight: 82,
         },
         icon: {
-            paddingHorizontal: 18,
-            paddingVertical: 5,
+            paddingHorizontal: 12,
+            paddingVertical: 7,
             borderRadius: cornerRadius,
         },
         highlight: { backgroundColor: colors.track },
-        label: { fontSize: 13, fontFamily: fonts.medium, color: colors.muted },
-        selected: { fontFamily: fonts.bold, color: colors.accent },
     }),
 );

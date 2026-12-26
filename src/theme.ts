@@ -30,6 +30,7 @@ export type Palette = typeof light;
 
 export const AppearanceContext = createContext({
     colors: light,
+    language: 'en',
     t: translations.en,
 });
 

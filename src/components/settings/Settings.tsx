@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { ScrollView, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 
+import { MenuScrollView } from '@/components/navigation/MenuScrollView';
 import { LanguageDropdown } from '@/components/settings/LanguageDropdown';
 import { SettingGroup } from '@/components/settings/SettingGroup';
 import { Preferences } from '@/helpers/preferences';
@@ -26,7 +27,7 @@ export function Settings(props: SettingsProps) {
     }
 
     return (
-        <ScrollView contentContainerStyle={styles.page}>
+        <MenuScrollView contentContainerStyle={styles.page}>
             <View style={styles.content}>
                 <Text
                     accessibilityRole="header"
@@ -73,6 +74,6 @@ export function Settings(props: SettingsProps) {
                     onSelect={(showLastMove) => update({ showLastMove })}
                 />
             </View>
-        </ScrollView>
+        </MenuScrollView>
     );
 }

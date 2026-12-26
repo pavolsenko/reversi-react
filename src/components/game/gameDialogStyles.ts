@@ -5,8 +5,10 @@ import { fonts } from '@/fonts';
 
 export const gameDialogStyles = themedStyles((colors) =>
     StyleSheet.create({
+        medal: { alignItems: 'center', gap: 4 },
         overlay: {
-            flex: 1,
+            flexGrow: 1,
+            paddingVertical: 20,
             backgroundColor: '#08141099',
             alignItems: 'center',
             justifyContent: 'center',

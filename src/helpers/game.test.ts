@@ -1,14 +1,11 @@
 import {
     getStartGame,
+    parseLayout,
     getValidMovesForPlayer,
     isValidMove,
 } from '@/helpers/board';
-import {
-    applyMoveForPlayer,
-    findBestMoveForPlayer,
-    negamax,
-    nextPlayer,
-} from '@/helpers/game';
+import { applyMoveForPlayer, nextTurn } from '@/helpers/game';
+import { findBestMoveForPlayer, negamax } from '@/test/search';
 import { BLACK, WHITE, EMPTY, Difficulty, Board } from '@/interfaces/game';
 
 describe('game.helper:', () => {
@@ -60,10 +57,10 @@ describe('game.helper:', () => {
         );
         board[0][0] = EMPTY;
         board[0][1] = WHITE;
-        expect(nextPlayer(board, BLACK)).toBe(BLACK);
+        expect(nextTurn(board, BLACK).turn).toBe(BLACK);
         expect(findBestMoveForPlayer(board, WHITE, Difficulty.HARD)).toBeNull();
         const end = applyMoveForPlayer(board, BLACK, { x: 0, y: 0 });
-        expect(nextPlayer(end, BLACK)).toBeNull();
+        expect(nextTurn(end, BLACK).turn).toBeNull();
         expect(negamax(board, 1, -Infinity, Infinity, WHITE)).toBe(
             -negamax(end, 0, -Infinity, Infinity, BLACK),
         );
@@ -151,4 +148,65 @@ it('reuses exact evaluations without changing the search result', () => {
     expect(negamax(board, 3, -Infinity, Infinity, BLACK, Infinity, table)).toBe(
         negamax(board, 3, -Infinity, Infinity, BLACK),
     );
+});
+
+it('reconsiders a diagonal square once the corner is secured', () => {
+    const board = parseLayout([
+        '######',
+        '######',
+        '#BBB##',
+        '##WW##',
+        '##W###',
+        '######',
+    ]);
+    const diagonal = { x: 1, y: 1 };
+
+    expect(isValidMove(board, diagonal, WHITE)).toBe(true);
+    expect(
+        findBestMoveForPlayer(board, WHITE, Difficulty.MEDIUM, Infinity),
+    ).not.toEqual(diagonal);
+    board[0][0] = WHITE;
+    expect(
+        findBestMoveForPlayer(board, WHITE, Difficulty.MEDIUM, Infinity),
+    ).toEqual(diagonal);
+});
+
+it('prefers the less exposed opening on Mini', () => {
+    const board = parseLayout([
+        '######',
+        'W#####',
+        '#WBB##',
+        '#WWB##',
+        '####B#',
+        '######',
+    ]);
+
+    expect(
+        findBestMoveForPlayer(board, WHITE, Difficulty.MEDIUM, Infinity),
+    ).toEqual({ x: 3, y: 1 });
+});
+
+it('chooses opposite winning moves in standard and Reverse endgames', () => {
+    const board = parseLayout([
+        'BBBBBB',
+        'B#B#BB',
+        'BBWBWB',
+        'BBBWBB',
+        'BBWBWW',
+        'WWWWWW',
+    ]);
+
+    expect(
+        findBestMoveForPlayer(board, WHITE, Difficulty.HARD, Infinity),
+    ).toEqual({ x: 3, y: 1 });
+    expect(
+        findBestMoveForPlayer(
+            board,
+            WHITE,
+            Difficulty.HARD,
+            Infinity,
+            undefined,
+            true,
+        ),
+    ).toEqual({ x: 1, y: 1 });
 });

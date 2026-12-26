@@ -43,7 +43,7 @@ export default function App() {
 
     return (
         <AppearanceContext.Provider
-            value={{ colors, t: translations[language] }}
+            value={{ colors, language, t: translations[language] }}
         >
             <SafeAreaProvider>
                 <SafeAreaView

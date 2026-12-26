@@ -8,7 +8,7 @@ import { useAppearance } from '@/theme';
 import { gameStyles, menuIconSize } from '@/components/game/gameStyles';
 
 interface GameMenuProps {
-    onHome: () => void;
+    onBack: () => void;
     onRestart: () => void;
     onUndo: () => void;
     canUndo: boolean;
@@ -23,32 +23,32 @@ export function GameMenu(props: GameMenuProps) {
 
     const actions = [
         {
-            label: t.home,
+            id: 'back',
             Icon: BackIcon,
-            onPress: props.onHome,
+            onPress: props.onBack,
             disabled: false,
         },
         {
-            label: t.undo,
+            id: 'undo',
             Icon: UndoIcon,
             onPress: props.onUndo,
             disabled: !props.canUndo,
         },
         {
-            label: t.newGame,
+            id: 'newGame',
             Icon: RestartIcon,
             onPress: props.onRestart,
             disabled: props.resetDisabled,
         },
-    ];
+    ] as const;
 
     return (
         <View style={[styles.menu, props.compact && styles.compactMenu]}>
             {actions.map((action) => (
                 <Pressable
-                    key={action.label}
+                    key={action.id}
                     accessibilityRole="button"
-                    accessibilityLabel={action.label}
+                    accessibilityLabel={t[action.id]}
                     onPress={action.onPress}
                     disabled={action.disabled}
                     style={({ pressed }) => [

@@ -26,4 +26,4 @@ Change difficulty before the opening move or between turns.
 
 Run `npm run test:web` for web rendering and animation tests. This suite uses development mode so React Native Web runs its animation implementation instead of its test mock.
 
-Run `npm test` for Jest coverage or `npm run test:watch` during development. Run `npm run typecheck`, `npm run eslint` and `npm run prettier` for static checks. Run `npm run build` to type-check and export all three platforms to `dist/`.
+Run `npm test` to generate Jest reports in `.coverage/` or `npm run test:watch` during development. Run `npm run typecheck`, `npm run eslint` and `npm run prettier` for static checks. Run `npm run build` to type-check and export all three platforms to `dist/`.

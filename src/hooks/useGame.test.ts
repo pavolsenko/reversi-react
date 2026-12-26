@@ -96,3 +96,124 @@ it('plays consecutive computer moves and undoes the entire turn', async () => {
         random.mockRestore();
     }
 });
+
+it('pauses blitz off screen and ends exactly once at zero', async () => {
+    jest.useFakeTimers();
+
+    try {
+        const initial = startGame(
+            Difficulty.EASY,
+            undefined,
+            'classic',
+            'blitz',
+        );
+        const { result, rerender } = await renderHook(
+            (active: boolean) => useGame(Difficulty.EASY, active, initial),
+            { initialProps: true },
+        );
+
+        await act(() => {
+            jest.advanceTimersByTime(2000);
+        });
+        expect(result.current.remaining.white).toBe(58000);
+        await rerender(false);
+        await act(() => {
+            jest.advanceTimersByTime(10000);
+        });
+        expect(result.current.remaining.white).toBe(58000);
+        await rerender(true);
+        await act(() => {
+            jest.advanceTimersByTime(60000);
+        });
+        expect(result.current.isGameOver).toBe(true);
+        expect(result.current.stats.losses).toBe(1);
+    } finally {
+        jest.useRealTimers();
+    }
+});
+
+it('charges partial seconds on pause and expires at the remaining deadline', async () => {
+    jest.useFakeTimers();
+
+    try {
+        const game = startGame(Difficulty.EASY, undefined, 'classic', 'blitz');
+        game.remaining.white = 900;
+        const { result, rerender } = await renderHook(
+            (active: boolean) => useGame(Difficulty.EASY, active, game),
+            { initialProps: true },
+        );
+
+        await act(() => {
+            jest.advanceTimersByTime(600);
+        });
+        await rerender(false);
+        expect(result.current.remaining.white).toBe(300);
+        await rerender(true);
+        await act(() => {
+            jest.advanceTimersByTime(299);
+        });
+        expect(result.current.isGameOver).toBe(false);
+        await act(() => {
+            jest.advanceTimersByTime(1);
+        });
+        expect(result.current.timedOut).toBe(WHITE);
+    } finally {
+        jest.useRealTimers();
+    }
+});
+
+it('charges each side for its own time and keeps elapsed time after undo', async () => {
+    jest.useFakeTimers();
+
+    try {
+        const game = startGame(Difficulty.EASY, undefined, 'classic', 'blitz');
+        const { result } = await renderHook(() =>
+            useGame(Difficulty.EASY, true, game),
+        );
+
+        await act(() => {
+            jest.advanceTimersByTime(450);
+            result.current.onWhiteMove(2, 4);
+        });
+        expect(result.current.remaining.white).toBe(59550);
+        await act(() => {
+            jest.advanceTimersByTime(150);
+        });
+        expect(result.current.currentPlayer).toBe(WHITE);
+        expect(result.current.remaining.black).toBe(59850);
+        await act(() => {
+            jest.advanceTimersByTime(250);
+            result.current.undo();
+        });
+        expect(result.current.history).toHaveLength(0);
+        expect(result.current.remaining).toEqual({
+            white: 59300,
+            black: 59850,
+        });
+    } finally {
+        jest.useRealTimers();
+    }
+});
+
+it('shortens the computer delay when Blitz time is nearly gone', async () => {
+    jest.useFakeTimers();
+
+    try {
+        const game = playMove(
+            startGame(Difficulty.EASY, undefined, 'classic', 'blitz'),
+            { x: 2, y: 4 },
+        );
+        game.remaining.black = 100;
+        const { result } = await renderHook(() =>
+            useGame(Difficulty.EASY, true, game),
+        );
+
+        await act(() => {
+            jest.advanceTimersByTime(50);
+        });
+        expect(result.current.currentPlayer).toBe(WHITE);
+        expect(result.current.remaining.black).toBeGreaterThan(0);
+    } finally {
+        jest.useRealTimers();
+    }
+});

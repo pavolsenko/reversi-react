@@ -8,7 +8,7 @@ interface AvatarIconProps {
 export function AvatarIcon(props: AvatarIconProps) {
     return (
         <Svg
-            accessible={false}
+            aria-hidden={true}
             width={props.size}
             height={props.size}
             viewBox="0 0 24 24"

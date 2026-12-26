@@ -1,13 +1,16 @@
 import { memo } from 'react';
-import { Pressable, View } from 'react-native';
+import { Pressable, View, Text } from 'react-native';
 
+import { CellMarksIcon } from '@/components/icons/CellMarksIcon';
 import { Disc } from '@/components/grid/Disc';
-import { EMPTY, Field, Move } from '@/interfaces/game';
+import { EMPTY, VOID, WHITE, Field, Move } from '@/interfaces/game';
 import { useAppearance } from '@/theme';
 
 import { gridStyles } from '@/components/grid/gridStyles';
 
 interface GridCellProps extends Move {
+    value?: number;
+    target?: boolean;
     field: Field;
     legal: boolean;
     lastMove: boolean;
@@ -18,8 +21,12 @@ interface GridCellProps extends Move {
 export const GridCell = memo(function GridCell(props: GridCellProps) {
     const { t } = useAppearance();
 
-    const hint = props.showMoves && props.legal;
+    if (props.field === VOID)
+        return <View style={[gridStyles.cell, gridStyles.hole]} />;
 
+    const hint = props.showMoves && props.legal;
+    const numbered = (props.value ?? 0) > 1;
+    const lightDisc = props.field === WHITE;
     const label = String.fromCharCode(65 + props.x) + (props.y + 1);
 
     return (
@@ -29,6 +36,7 @@ export const GridCell = memo(function GridCell(props: GridCellProps) {
                 label +
                 ', ' +
                 (hint ? t.legal : t[props.field]) +
+                (props.value ? ', +' + props.value : '') +
                 (props.lastMove ? ', ' + t.lastMove : '')
             }
             disabled={!props.legal}
@@ -39,8 +47,39 @@ export const GridCell = memo(function GridCell(props: GridCellProps) {
             ]}
         >
             {props.field !== EMPTY && <Disc player={props.field} />}
-            {props.lastMove && <View style={gridStyles.marker} />}
-            {hint && <View style={gridStyles.hint} />}
+            {numbered && (
+                <Text
+                    accessible={false}
+                    allowFontScaling={false}
+                    style={[
+                        gridStyles.value,
+                        lightDisc && gridStyles.darkValue,
+                    ]}
+                >
+                    {props.value}
+                </Text>
+            )}
+            {props.lastMove && (
+                <View
+                    style={[
+                        gridStyles.marker,
+                        numbered && gridStyles.offsetMarker,
+                    ]}
+                />
+            )}
+            {(hint || props.target) && (
+                <View
+                    pointerEvents="none"
+                    style={gridStyles.marks}
+                >
+                    <CellMarksIcon
+                        target={!!props.target}
+                        hint={hint}
+                        numbered={numbered}
+                        lightDisc={lightDisc}
+                    />
+                </View>
+            )}
         </Pressable>
     );
 });

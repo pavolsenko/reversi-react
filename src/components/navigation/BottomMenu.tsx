@@ -1,5 +1,7 @@
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
+import { PlayIcon } from '@/components/icons/PlayIcon';
+import { CalendarIcon } from '@/components/icons/CalendarIcon';
 import { HomeIcon } from '@/components/icons/HomeIcon';
 import { SettingsIcon } from '@/components/icons/SettingsIcon';
 import { ProfileIcon } from '@/components/icons/ProfileIcon';
@@ -10,55 +12,85 @@ import {
     iconSize,
 } from '@/components/navigation/bottomMenuStyles';
 
-const icons = { home: HomeIcon, settings: SettingsIcon, profile: ProfileIcon };
+const icons = {
+    home: HomeIcon,
+    dailyChallenges: CalendarIcon,
+    settings: SettingsIcon,
+    profile: ProfileIcon,
+};
 
 export type Tab = keyof typeof icons;
 
 interface BottomMenuProps {
-    tab: Tab;
+    onPlay: () => void;
+    tab: Tab | null;
     onChange: (tab: Tab) => void;
 }
+
+const items = [
+    'home',
+    'dailyChallenges',
+    'play',
+    'profile',
+    'settings',
+] as const;
 
 export function BottomMenu(props: BottomMenuProps) {
     const { colors, t } = useAppearance();
 
     const styles = bottomMenuStyles(colors);
 
+    function renderItem(item: (typeof items)[number]) {
+        if (item === 'play') {
+            const label = t.play;
+
+            return (
+                <Pressable
+                    key={item}
+                    accessibilityRole="button"
+                    accessibilityLabel={label}
+                    onPress={props.onPlay}
+                    style={styles.action}
+                >
+                    <View style={styles.play}>
+                        <PlayIcon color={colors.onAccent} />
+                    </View>
+                </Pressable>
+            );
+        }
+
+        const selected = item === props.tab;
+
+        const Icon = icons[item];
+
+        return (
+            <Pressable
+                key={item}
+                accessibilityRole="tab"
+                accessibilityLabel={t[item]}
+                accessibilityState={{ selected }}
+                onPress={() => props.onChange(item)}
+                style={styles.tab}
+            >
+                <View style={[styles.icon, selected && styles.highlight]}>
+                    <Icon
+                        size={iconSize}
+                        color={selected ? colors.accent : colors.muted}
+                    />
+                </View>
+            </Pressable>
+        );
+    }
+
     return (
-        <View
-            style={styles.bar}
-            accessibilityRole="tablist"
-        >
-            {(['home', 'settings', 'profile'] as const).map((item) => {
-                const selected = item === props.tab;
-
-                const Icon = icons[item];
-
-                return (
-                    <Pressable
-                        key={item}
-                        accessibilityRole="tab"
-                        accessibilityLabel={t[item]}
-                        accessibilityState={{ selected }}
-                        onPress={() => props.onChange(item)}
-                        style={styles.tab}
-                    >
-                        <View
-                            style={[styles.icon, selected && styles.highlight]}
-                        >
-                            <Icon
-                                size={iconSize}
-                                color={selected ? colors.accent : colors.muted}
-                            />
-                        </View>
-                        <Text
-                            style={[styles.label, selected && styles.selected]}
-                        >
-                            {t[item]}
-                        </Text>
-                    </Pressable>
-                );
-            })}
+        <View>
+            <View style={styles.background} />
+            <View
+                style={styles.bar}
+                accessibilityRole="tablist"
+            >
+                {items.map(renderItem)}
+            </View>
         </View>
     );
 }

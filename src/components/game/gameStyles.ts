@@ -62,6 +62,13 @@ export const gameStyles = themedStyles((colors) =>
         },
 
         disabled: { opacity: 0.45 },
+        hiddenStatus: { opacity: 0 },
+        status: {
+            textAlign: 'center',
+            color: colors.accent,
+            fontFamily: fonts.bold,
+            fontSize: 17,
+        },
         scoreboard: {
             flexDirection: 'row',
             justifyContent: 'space-between',

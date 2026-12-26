@@ -1,13 +1,21 @@
-import { Pressable, Modal, Text, View } from 'react-native';
+import { Pressable, Modal, ScrollView, Text, View } from 'react-native';
 
+import { Difficulty } from '@/interfaces/game';
+import { medals } from '@/constants/boards';
+import { MedalIcon } from '@/components/icons/MedalIcon';
 import { useAppearance } from '@/theme';
 
 import { gameDialogStyles } from '@/components/game/gameDialogStyles';
 
 interface GameDialogProps {
-    mode: 'restart' | 'result' | null;
-    whiteCount: number;
-    blackCount: number;
+    medal?: Difficulty | null;
+    mode: 'restart' | 'result' | 'replace' | null;
+    outcome?: 'wins' | 'draws' | 'losses';
+    advance?: boolean;
+    details?: string;
+    onChoose?: () => void;
+    whiteCount?: number;
+    blackCount?: number;
     onCloseClick: () => void;
     onResetClick: () => void;
 }
@@ -17,14 +25,21 @@ export function GameDialog(props: GameDialogProps) {
 
     const styles = gameDialogStyles(colors);
 
-    const confirming = props.mode === 'restart';
+    const confirming = props.mode !== 'result';
 
-    const outcome =
-        props.whiteCount === props.blackCount
-            ? t.draw
-            : props.whiteCount > props.blackCount
-              ? t.whiteWon
-              : t.blackWon;
+    const labels = { wins: t.whiteWon, losses: t.blackWon, draws: t.draw };
+    const outcome = props.outcome ? labels[props.outcome] : null;
+
+    const action = confirming ? t.yes : props.advance ? t.nextRound : t.rematch;
+    const medal = !confirming && props.medal != null && (
+        <View style={styles.medal}>
+            <MedalIcon
+                size={36}
+                level={props.medal}
+            />
+            <Text style={styles.label}>{t[medals[props.medal]]}</Text>
+        </View>
+    );
 
     return (
         <Modal
@@ -33,14 +48,22 @@ export function GameDialog(props: GameDialogProps) {
             animationType="fade"
             onRequestClose={props.onCloseClick}
         >
-            <View style={styles.overlay}>
+            <ScrollView contentContainerStyle={styles.overlay}>
                 <View
                     testID="game-dialog"
                     style={styles.dialog}
                 >
                     <Text style={styles.title}>
-                        {confirming ? t.restartQuestion : outcome}
+                        {props.mode === 'replace'
+                            ? t.replaceGame
+                            : confirming
+                              ? t.restartQuestion
+                              : outcome}
                     </Text>
+                    {medal}
+                    {!confirming && props.details && (
+                        <Text style={styles.score}>{props.details}</Text>
+                    )}
                     {!confirming && (
                         <Text style={styles.score}>
                             {t.whiteName} {props.whiteCount} · {t.blackName}{' '}
@@ -57,7 +80,7 @@ export function GameDialog(props: GameDialogProps) {
                         ]}
                     >
                         <Text style={[styles.label, styles.primaryLabel]}>
-                            {confirming ? t.yes : t.newGame}
+                            {action}
                         </Text>
                     </Pressable>
                     <Pressable
@@ -72,8 +95,17 @@ export function GameDialog(props: GameDialogProps) {
                             {confirming ? t.no : t.viewBoard}
                         </Text>
                     </Pressable>
+                    {!confirming && props.onChoose && (
+                        <Pressable
+                            accessibilityRole="button"
+                            onPress={props.onChoose}
+                            style={styles.button}
+                        >
+                            <Text style={styles.label}>{t.back}</Text>
+                        </Pressable>
+                    )}
                 </View>
-            </View>
+            </ScrollView>
         </Modal>
     );
 }

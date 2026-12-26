@@ -1,9 +1,10 @@
 import { useState } from 'react';
-import { ScrollView, View, useWindowDimensions } from 'react-native';
+import { ScrollView, Text, View, useWindowDimensions } from 'react-native';
 
 import { GameMenu } from '@/components/game/GameMenu';
 import { Scoreboard } from '@/components/game/Scoreboard';
 import { DifficultySelector } from '@/components/game/DifficultySelector';
+import { canAdvance, result } from '@/helpers/session';
 import { WHITE } from '@/interfaces/game';
 import { Grid } from '@/components/grid/Grid';
 import { ThinkingBar } from '@/components/game/ThinkingBar';
@@ -14,14 +15,16 @@ import { useAppearance } from '@/theme';
 import { gameStyles } from '@/components/game/gameStyles';
 
 interface GameProps {
+    dailyCode?: string;
     showMoves?: boolean;
     showLastMove?: boolean;
     game: ReturnType<typeof useGame>;
-    onHome: () => void;
+    onBack: () => void;
+    onChoose?: () => void;
 }
 
 export function Game(props: GameProps) {
-    const { colors } = useAppearance();
+    const { colors, t } = useAppearance();
     const { width, height } = useWindowDimensions();
     const [dialog, setDialog] = useState<'restart' | 'dismissed' | null>(null);
 
@@ -30,6 +33,51 @@ export function Game(props: GameProps) {
     const compact = height < 520 && width > height;
 
     const game = props.game;
+    const ratio = game.board.length / game.board[0].length;
+
+    const local = game.local;
+    const outcome = result(game);
+    const advance = canAdvance(game);
+    const name = game.mode === 'standard' ? t[game.boardId] : t[game.mode];
+    const details =
+        local || game.mode === 'puzzle'
+            ? name
+            : name + ' · ' + t.levels[game.difficulty];
+    const info = {
+        standard: null,
+        territory: t.territoryDescription,
+        domination: t.dominationDescription,
+        decay: t.decayDescription,
+        puzzle: t.puzzleDescription,
+        reverse: t.reverseDescription,
+        endurance:
+            details + ' · ' + (game.difficulty + 1) + '/' + t.levels.length,
+        blitz: [
+            Math.ceil(game.remaining.white / 1000),
+            t.blitz,
+            Math.ceil(game.remaining.black / 1000),
+        ].join(' · '),
+    }[game.mode];
+    const status = props.dailyCode
+        ? [
+              '#' + props.dailyCode,
+              game.mode === 'standard'
+                  ? t.difficulty + ' ' + t.levels[game.difficulty]
+                  : details,
+              info,
+          ]
+              .filter(Boolean)
+              .join(' · ')
+        : local
+          ? [game.turn === WHITE ? t.whiteName : t.blackName, info]
+                .filter(Boolean)
+                .join(' · ')
+          : info;
+
+    function rematch() {
+        setDialog(null);
+        game.rematch();
+    }
 
     function restart() {
         setDialog(null);
@@ -39,31 +87,47 @@ export function Game(props: GameProps) {
     const menu = (
         <GameMenu
             compact={compact}
-            onHome={props.onHome}
+            onBack={props.onBack}
             onRestart={() =>
-                game.isGameOver ? restart() : setDialog('restart')
+                game.isGameOver ? rematch() : setDialog('restart')
             }
             onUndo={game.undo}
             canUndo={game.history.length > 0 && !game.isGameOver}
-            resetDisabled={game.isMoveInProgress || !game.history.length}
+            resetDisabled={
+                game.isMoveInProgress ||
+                (!game.isGameOver && !game.history.length)
+            }
         />
     );
 
-    const difficulty = (
-        <DifficultySelector
-            compact={compact}
-            difficulty={game.difficulty}
-            setDifficulty={game.setDifficulty}
-            isMoveInProgress={game.isMoveInProgress}
-        />
-    );
+    const difficulty =
+        props.dailyCode ||
+        local ||
+        game.mode === 'endurance' ||
+        game.mode === 'puzzle' ? null : (
+            <DifficultySelector
+                compact={compact}
+                difficulty={game.difficulty}
+                setDifficulty={game.setDifficulty}
+                isMoveInProgress={game.isMoveInProgress}
+            />
+        );
 
     const board = (
         <View
             style={[
                 styles.content,
+                {
+                    maxWidth: Math.min(
+                        540,
+                        Math.max(240, (height - (compact ? 86 : 240)) * ratio),
+                    ),
+                },
                 compact && {
-                    width: Math.max(180, Math.min(height - 86, width * 0.52)),
+                    width: Math.max(
+                        180,
+                        Math.min((height - 86) * ratio, width * 0.52),
+                    ),
                     flexGrow: 0,
                 },
             ]}
@@ -73,14 +137,28 @@ export function Game(props: GameProps) {
                 blackCount={game.blackCount}
             />
             <Grid
+                mode={game.mode}
                 showMoves={props.showMoves ?? true}
                 board={game.board}
-                moves={game.turn === WHITE ? game.legalMoves : []}
+                moves={game.turn === WHITE || local ? game.legalMoves : []}
                 lastMove={
-                    props.showLastMove === false ? null : game.lastComputerMove
+                    local || props.showLastMove === false
+                        ? null
+                        : game.lastComputerMove
                 }
                 onMove={game.onWhiteMove}
             />
+            {status && (
+                <Text
+                    aria-hidden={game.isGameOver}
+                    style={[
+                        styles.status,
+                        game.isGameOver && styles.hiddenStatus,
+                    ]}
+                >
+                    {status}
+                </Text>
+            )}
         </View>
     );
 
@@ -105,8 +183,13 @@ export function Game(props: GameProps) {
             )}
             {game.isMoveInProgress && <ThinkingBar />}
             <GameDialog
+                medal={props.dailyCode ? null : game.earnedMedal}
+                details={game.timedOut ? t.timeUp + ' · ' + details : details}
+                outcome={outcome}
+                advance={advance}
+                onChoose={props.onChoose}
                 mode={
-                    dialog === 'restart'
+                    dialog === 'restart' && !game.isGameOver
                         ? 'restart'
                         : game.isGameOver && dialog !== 'dismissed'
                           ? 'result'
@@ -114,7 +197,7 @@ export function Game(props: GameProps) {
                 }
                 whiteCount={game.whiteCount}
                 blackCount={game.blackCount}
-                onResetClick={restart}
+                onResetClick={game.isGameOver ? rematch : restart}
                 onCloseClick={() =>
                     setDialog(game.isGameOver ? 'dismissed' : null)
                 }

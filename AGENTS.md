@@ -4,10 +4,11 @@
 
 - Use npm and keep `package-lock.json` in sync with dependency changes. Run `npm ci` for a clean install.
 - This Expo app targets Android, iOS, and web. `index.ts` registers `src/App.tsx`. Start Expo with `npm start` or use `npm run android`, `npm run ios` (macOS), or `npm run web`.
-- Keep generated files out of source changes, including `.expo/`, `dist/`, `coverage/`, `android/`, and `ios/`.
+- Keep generated files out of source changes, including `.expo/`, `dist/`, `.coverage/`, `android/`, and `ios/`.
 
 ## Code style
 
+- Keep nesting shallow. Before JSX reaches eight levels of indentation, extract simple components with focused props. Use early returns and named handlers to flatten deeply nested logic.
 - Leave one blank line between file-level constants and other declarations. Within functions, separate logical blocks with one blank line and keep closely related statements together.
 - Group component hooks at the top in a stable order. Keep consecutive hook declarations together. Separate effects, derived values, event handlers, and the JSX return into distinct blocks.
 - Use strict TypeScript. Use `.tsx` for JSX and `.ts` for logic, types, and styles.
