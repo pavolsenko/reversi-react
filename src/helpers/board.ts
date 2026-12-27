@@ -93,6 +93,18 @@ export function getValidMovesForPlayer(board: Board, player: Player): Move[] {
     return moves;
 }
 
+export function countFlips(before: Board, after: Board) {
+    let flips = 0;
+
+    for (const [x, column] of before.entries()) {
+        for (const [y, field] of column.entries()) {
+            if (field === BLACK && after[x][y] === WHITE) flips++;
+        }
+    }
+
+    return flips;
+}
+
 export function randomIndex(items: readonly unknown[]) {
     return Math.floor(Math.random() * items.length);
 }

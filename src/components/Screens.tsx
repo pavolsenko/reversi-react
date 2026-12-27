@@ -4,12 +4,16 @@ import { BackHandler, View } from 'react-native';
 import { DailyGame } from '@/components/daily/DailyGame';
 import { dailySession } from '@/helpers/daily';
 import { useDaily } from '@/hooks/useDaily';
-import { GamePicker } from '@/components/game/GamePicker';
+import { WifiMatch } from '@/components/game/WifiMatch';
+import { Room } from '@/helpers/room';
+import { GamePicker, Opponent } from '@/components/game/GamePicker';
 import { BoardFilter } from '@/helpers/collection';
 import { Mode } from '@/interfaces/game';
 import { BoardId } from '@/constants/boards';
 import { DailyChallenges } from '@/components/daily/DailyChallenges';
 import { Home } from '@/components/home/Home';
+import { BoardEditor } from '@/components/editor/BoardEditor';
+import { Tutorial } from '@/components/home/Tutorial';
 import { Profile } from '@/components/profile/Profile';
 import { Settings } from '@/components/settings/Settings';
 import { BottomMenu, Tab } from '@/components/navigation/BottomMenu';
@@ -28,9 +32,14 @@ interface ScreensProps {
 }
 
 export function Screens(props: ScreensProps) {
-    const [tab, setTab] = useState<Tab | 'choose' | 'boards'>('home');
+    const [tab, setTab] = useState<
+        Tab | 'choose' | 'boards' | 'tutorial' | 'editor'
+    >('home');
     const [playing, setPlaying] = useState(false);
-    const [local, setLocal] = useState(props.initial.local);
+    const [opponent, setOpponent] = useState<Opponent>(
+        props.initial.local ? 'local2p' : 'computer',
+    );
+    const [room, setRoom] = useState<Room | null>(null);
     const [filter, setFilter] = useState<BoardFilter>('all');
     const [challenge, setChallenge] = useState<{
         code: string;
@@ -38,6 +47,9 @@ export function Screens(props: ScreensProps) {
     } | null>(null);
     const [month, setMonth] = useState<Date>(() => new Date());
     const daily = useDaily();
+    const [selectedDaily, setSelectedDaily] = useState<string | null>(
+        daily.code,
+    );
     const scroll = useRef(0);
     const game = useGame(props.preferences.difficulty, playing, props.initial);
 
@@ -49,7 +61,8 @@ export function Screens(props: ScreensProps) {
         const subscription = BackHandler.addEventListener(
             'hardwareBackPress',
             () => {
-                if (challenge) setChallenge(null);
+                if (room) setRoom(null);
+                else if (challenge) setChallenge(null);
                 else if (playing) setPlaying(false);
                 else setTab(tab === 'boards' ? 'choose' : 'home');
 
@@ -58,10 +71,10 @@ export function Screens(props: ScreensProps) {
         );
 
         return () => subscription.remove();
-    }, [playing, tab, challenge]);
+    }, [playing, tab, challenge, room]);
 
     function play(id?: BoardId, mode?: Mode, puzzle?: number) {
-        if (id) game.resetGame(id, mode, puzzle, local);
+        if (id) game.resetGame(id, mode, puzzle, opponent === 'local2p');
         setPlaying(true);
     }
 
@@ -70,6 +83,22 @@ export function Screens(props: ScreensProps) {
             code,
             initial: dailySession(code, daily.progress?.[code]?.saved),
         });
+    }
+
+    function playSelectedDaily() {
+        if (daily.progress && selectedDaily && selectedDaily <= daily.code)
+            openDaily(selectedDaily);
+        else setTab('choose');
+    }
+
+    function changeMonth(date: Date) {
+        setMonth(date);
+        setSelectedDaily(null);
+    }
+
+    function playCalendarDay(code: string) {
+        setSelectedDaily(code);
+        openDaily(code);
     }
 
     function changeFilter(value: BoardFilter) {
@@ -90,7 +119,40 @@ export function Screens(props: ScreensProps) {
             scroll.current = offset;
         },
     };
-    const playToday = daily.progress ? () => openDaily(daily.code) : undefined;
+    const finishedToday = !!daily.progress?.[daily.code]?.finished;
+
+    function changeTab(next: Tab) {
+        if (next === 'dailyChallenges') {
+            setMonth(new Date());
+            setSelectedDaily(daily.code);
+        }
+
+        setTab(next);
+    }
+
+    function openToday() {
+        if (finishedToday) changeTab('dailyChallenges');
+        else openDaily(daily.code);
+    }
+
+    if (room)
+        return (
+            <WifiMatch
+                room={room}
+                onBack={() => setRoom(null)}
+                preferences={props.preferences}
+            />
+        );
+
+    if (tab === 'tutorial') return <Tutorial onExit={() => setTab('home')} />;
+
+    if (tab === 'editor')
+        return (
+            <BoardEditor
+                preferences={props.preferences}
+                onExit={() => setTab('home')}
+            />
+        );
 
     if (challenge)
         return (
@@ -125,8 +187,9 @@ export function Screens(props: ScreensProps) {
             <View style={screenStyles.content}>
                 {(tab === 'choose' || tab === 'boards') && (
                     <GamePicker
-                        local={local}
-                        onLocal={setLocal}
+                        opponent={opponent}
+                        onOpponent={setOpponent}
+                        onRoom={setRoom}
                         collection={game.collection}
                         onFavorite={toggleFavorite}
                         filter={filter}
@@ -141,20 +204,22 @@ export function Screens(props: ScreensProps) {
                 )}
                 {tab === 'home' && (
                     <Home
+                        onEditor={() => setTab('editor')}
+                        onTutorial={() => setTab('tutorial')}
                         saved={saved}
                         onPlay={() => (saved ? play() : setTab('choose'))}
                         code={daily.code}
-                        finished={!!daily.progress?.[daily.code]?.finished}
-                        onDaily={playToday}
+                        finished={finishedToday}
+                        onDaily={daily.progress ? openToday : undefined}
                     />
                 )}
                 {tab === 'dailyChallenges' && (
                     <DailyChallenges
                         month={month}
-                        onMonth={setMonth}
+                        onMonth={changeMonth}
                         today={daily.code}
                         progress={daily.progress}
-                        onPlay={openDaily}
+                        onPlay={playCalendarDay}
                     />
                 )}
                 {tab === 'settings' && (
@@ -166,17 +231,18 @@ export function Screens(props: ScreensProps) {
                 {tab === 'profile' && (
                     <Profile
                         stats={game.stats}
-                        records={game.collection.records}
+                        collection={game.collection}
                     />
                 )}
             </View>
             <BottomMenu
                 tab={tab === 'choose' || tab === 'boards' ? null : tab}
-                onPlay={() => setTab('choose')}
-                onChange={(next) => {
-                    if (next === 'dailyChallenges') setMonth(new Date());
-                    setTab(next);
-                }}
+                onPlay={() =>
+                    tab === 'dailyChallenges'
+                        ? playSelectedDaily()
+                        : setTab('choose')
+                }
+                onChange={changeTab}
             />
         </>
     );

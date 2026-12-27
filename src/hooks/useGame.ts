@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState, useRef } from 'react';
+import { AppState } from 'react-native';
 
 import { BoardId } from '@/constants/boards';
 import { toggleFavorite, visitBoard } from '@/helpers/collection';
@@ -22,12 +23,14 @@ export function useGame(
     const [session, setSession] = useState(
         () => initial ?? startGame(defaultDifficulty),
     );
-    const lastTick = useRef(0);
+    const lastTick = useRef<number | null>(null);
 
     const { board, turn, legalMoves, difficulty, mode, local } = session;
     const timeLeft = turn ? session.remaining[turn] : 0;
 
     const updateClock = useCallback(() => {
+        if (lastTick.current === null) return;
+
         const now = performance.now();
         const elapsed = Math.floor(now - lastTick.current);
 
@@ -39,22 +42,44 @@ export function useGame(
 
     const onWhiteMove = useCallback(
         (x: number, y: number) => {
-            if (mode === 'blitz') updateClock();
+            updateClock();
             setSession((current) =>
                 current.turn === WHITE || current.local
                     ? playMove(current, { x, y })
                     : current,
             );
         },
-        [mode, updateClock],
+        [updateClock],
     );
 
     useEffect(() => {
-        if (!active || mode !== 'blitz' || !turn) return;
+        if (!active || !turn) return;
 
         lastTick.current = performance.now();
 
-        return updateClock;
+        function pause() {
+            updateClock();
+            lastTick.current = null;
+        }
+
+        if (mode === 'blitz') return pause;
+
+        const subscription = AppState.addEventListener('change', (state) => {
+            if (state !== 'active') pause();
+            else if (lastTick.current === null)
+                lastTick.current = performance.now();
+        });
+
+        if (
+            AppState.currentState === 'background' ||
+            AppState.currentState === 'inactive'
+        )
+            lastTick.current = null;
+
+        return () => {
+            subscription.remove();
+            pause();
+        };
     }, [active, mode, turn, updateClock]);
 
     useEffect(() => {
@@ -101,7 +126,7 @@ export function useGame(
                 const move = result.value;
                 if (!move) return;
 
-                if (mode === 'blitz') updateClock();
+                updateClock();
                 setSession((current) =>
                     current.board === board ? playMove(current, move) : current,
                 );
@@ -143,6 +168,7 @@ export function useGame(
                     current.puzzle,
                     current.collection,
                     current.local,
+                    current.custom,
                 );
 
             const level =
@@ -189,7 +215,7 @@ export function useGame(
         setDifficulty,
         onWhiteMove,
         undo: () => {
-            if (mode === 'blitz') updateClock();
+            updateClock();
             setSession(undoTurn);
         },
         isGameOver: session.turn === null,

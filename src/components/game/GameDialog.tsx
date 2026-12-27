@@ -21,7 +21,7 @@ interface GameDialogProps {
 }
 
 export function GameDialog(props: GameDialogProps) {
-    const { t, colors } = useAppearance();
+    const { t, colors, reducedMotion } = useAppearance();
 
     const styles = gameDialogStyles(colors);
 
@@ -45,7 +45,7 @@ export function GameDialog(props: GameDialogProps) {
         <Modal
             visible={props.mode !== null}
             transparent
-            animationType="fade"
+            animationType={reducedMotion ? 'none' : 'fade'}
             onRequestClose={props.onCloseClick}
         >
             <ScrollView contentContainerStyle={styles.overlay}>

@@ -1,5 +1,7 @@
 import Svg, { Path, Circle } from 'react-native-svg';
 
+import { useAppearance } from '@/theme';
+import { boards, pieces } from '@/components/grid/finishes';
 import { Board, WHITE, BLACK, VOID } from '@/interfaces/game';
 
 interface BoardPreviewProps {
@@ -8,9 +10,11 @@ interface BoardPreviewProps {
 }
 
 export function BoardPreview(props: BoardPreviewProps) {
+    const { material, discs } = useAppearance();
+
     const width = props.board.length;
     const height = props.board[0].length;
-    const discs = [];
+    const circles = [];
     let path = '';
 
     for (let x = 0; x < width; x++) {
@@ -21,13 +25,13 @@ export function BoardPreview(props: BoardPreviewProps) {
 
             path += 'M' + x * 10 + ' ' + y * 10 + 'h9v9h-9Z';
             if (field === WHITE || field === BLACK)
-                discs.push(
+                circles.push(
                     <Circle
                         key={x + '-' + y}
                         cx={x * 10 + 4.5}
                         cy={y * 10 + 4.5}
                         r={4}
-                        fill={field === WHITE ? '#fffdf3' : '#192522'}
+                        fill={pieces[discs][field].backgroundColor}
                     />,
                 );
         }
@@ -42,9 +46,9 @@ export function BoardPreview(props: BoardPreviewProps) {
         >
             <Path
                 d={path}
-                fill="#218362"
+                fill={boards[material].cell.backgroundColor}
             />
-            {discs}
+            {circles}
         </Svg>
     );
 }

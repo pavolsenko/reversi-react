@@ -1,4 +1,4 @@
-import { Pressable, Text } from 'react-native';
+import { Pressable, View, Text } from 'react-native';
 
 import { useAppearance } from '@/theme';
 
@@ -8,6 +8,7 @@ interface SettingOptionProps {
     label: string;
     selected: boolean;
     onPress: () => void;
+    swatch?: string;
     dropdown?: boolean;
 }
 
@@ -30,7 +31,18 @@ export function SettingOption(props: SettingOptionProps) {
                     : [styles.option, active && styles.selected]
             }
         >
-            <Text style={[styles.text, active && styles.active]}>
+            {props.swatch && (
+                <View
+                    style={[styles.swatch, { backgroundColor: props.swatch }]}
+                />
+            )}
+            <Text
+                style={[
+                    styles.text,
+                    props.swatch ? styles.swatchLabel : undefined,
+                    active && styles.active,
+                ]}
+            >
                 {props.label}
             </Text>
             {props.dropdown && props.selected && (

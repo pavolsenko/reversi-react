@@ -4,10 +4,12 @@ interface CellMarksIconProps {
     target: boolean;
     hint: boolean;
     numbered: boolean;
-    lightDisc: boolean;
+    darkMarks: boolean;
 }
 
 export function CellMarksIcon(props: CellMarksIconProps) {
+    const hintColor = props.darkMarks ? '#18374b' : '#c5f1c8';
+
     return (
         <Svg
             aria-hidden={true}
@@ -22,7 +24,7 @@ export function CellMarksIcon(props: CellMarksIconProps) {
                     cy={50}
                     r={19}
                     fill="none"
-                    stroke={props.lightDisc ? '#192522' : '#fffdf3'}
+                    stroke={props.darkMarks ? '#192522' : '#fffdf3'}
                     strokeWidth={4}
                     opacity={0.48}
                 />
@@ -33,8 +35,8 @@ export function CellMarksIcon(props: CellMarksIconProps) {
                     cx={50}
                     cy={50}
                     r={props.numbered ? 39 : 10.5}
-                    fill={props.numbered ? 'none' : '#c5f1c8'}
-                    stroke={props.numbered ? '#c5f1c8' : 'none'}
+                    fill={props.numbered ? 'none' : hintColor}
+                    stroke={props.numbered ? hintColor : 'none'}
                     strokeWidth={4}
                 />
             )}

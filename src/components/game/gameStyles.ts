@@ -3,7 +3,9 @@ import { StyleSheet } from 'react-native';
 import { fonts } from '@/fonts';
 import { cornerRadius, themedStyles } from '@/theme';
 
-export const menuIconSize = 24;
+export const footerHeight = 50;
+
+export const footerGap = 8;
 
 export const gameStyles = themedStyles((colors) =>
     StyleSheet.create({
@@ -34,21 +36,13 @@ export const gameStyles = themedStyles((colors) =>
             gap: 8,
         },
         footer: {
+            gap: footerGap,
             width: '100%',
             maxWidth: 572,
             alignSelf: 'center',
             paddingHorizontal: 16,
             paddingBottom: 16,
         },
-        menuButton: {
-            borderRadius: cornerRadius,
-            backgroundColor: colors.track,
-            width: 44,
-            height: 44,
-            alignItems: 'center',
-            justifyContent: 'center',
-        },
-        pressed: { opacity: 0.7 },
         menu: {
             paddingVertical: 8,
             gap: 8,
@@ -61,14 +55,14 @@ export const gameStyles = themedStyles((colors) =>
             alignItems: 'center',
         },
 
-        disabled: { opacity: 0.45 },
         hiddenStatus: { opacity: 0 },
-        status: {
-            textAlign: 'center',
-            color: colors.accent,
-            fontFamily: fonts.bold,
-            fontSize: 17,
+        description: {
+            height: footerHeight,
+            alignItems: 'center',
+            justifyContent: 'center',
+            paddingHorizontal: 12,
         },
+        status: { textAlign: 'center', flexShrink: 1, lineHeight: 20 },
         scoreboard: {
             flexDirection: 'row',
             justifyContent: 'space-between',
@@ -91,8 +85,6 @@ export const gameStyles = themedStyles((colors) =>
             borderWidth: 1,
             borderBottomWidth: 3,
         },
-        white: { backgroundColor: '#fffdf3', borderColor: '#bfbeb1' },
-        black: { backgroundColor: '#192522', borderColor: '#526962' },
         label: { fontSize: 16, fontFamily: fonts.medium, color: colors.text },
         levels: {
             flexDirection: 'row',
@@ -103,7 +95,7 @@ export const gameStyles = themedStyles((colors) =>
         level: {
             flexGrow: 1,
             flexBasis: 0,
-            minHeight: 42,
+            minHeight: footerHeight - 8,
             paddingVertical: 10,
             alignItems: 'center',
             borderRadius: cornerRadius,

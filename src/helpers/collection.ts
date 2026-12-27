@@ -1,5 +1,6 @@
 import { BoardId, boardIds, collections } from '@/constants/boards';
 import { randomIndex } from '@/helpers/board';
+import { Career, readCareer } from '@/helpers/statistics';
 import type { Statistics } from '@/helpers/session';
 import { Difficulty } from '@/interfaces/game';
 
@@ -7,6 +8,7 @@ export type BoardFilter =
     'all' | 'favorites' | 'recent' | keyof typeof collections;
 
 export interface Collection {
+    career: Career;
     favorites: BoardId[];
     recent: BoardId[];
     records: Partial<Record<BoardId, Statistics & { medal?: Difficulty }>>;
@@ -45,6 +47,7 @@ export function readCollection(raw?: Partial<Collection> | null): Collection {
     }
 
     return {
+        career: readCareer(raw?.career),
         favorites: ids(raw?.favorites),
         recent: ids(raw?.recent).slice(0, 8),
         records,

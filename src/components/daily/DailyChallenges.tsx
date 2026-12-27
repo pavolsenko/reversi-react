@@ -1,6 +1,7 @@
 import { Pressable, Text, View } from 'react-native';
 
-import { CheckIcon } from '@/components/icons/CheckIcon';
+import { CalendarDay } from '@/components/daily/CalendarDay';
+import { isRTL } from '@/translations';
 import { dailyCode } from '@/helpers/daily';
 import { Progress } from '@/hooks/useDaily';
 import { MenuScrollView } from '@/components/navigation/MenuScrollView';
@@ -17,57 +18,6 @@ interface DailyChallengesProps {
     onPlay: (code: string) => void;
 }
 
-interface CalendarDayProps {
-    date: Date;
-    formatter: Intl.DateTimeFormat;
-    today: string;
-    progress: Progress | null;
-    onPlay: (code: string) => void;
-}
-
-function CalendarDay(props: CalendarDayProps) {
-    const { colors, t } = useAppearance();
-
-    const styles = dailyChallengesStyles(colors);
-    const code = dailyCode(props.date);
-    const future = code > props.today;
-    const current = code === props.today;
-    const finished = props.progress?.[code]?.finished;
-    const disabled = future || !props.progress;
-    const label =
-        props.formatter.format(props.date) +
-        (finished ? ', ' + t.finished : '');
-
-    return (
-        <Pressable
-            accessibilityRole="button"
-            disabled={disabled}
-            onPress={() => props.onPlay(code)}
-            accessibilityLabel={label}
-            accessibilityState={{ disabled, selected: current }}
-            style={styles.cell}
-        >
-            <View
-                style={[
-                    styles.tile,
-                    future && styles.future,
-                    current && styles.today,
-                ]}
-            >
-                {finished ? (
-                    <CheckIcon
-                        color={current ? colors.onAccent : colors.accent}
-                    />
-                ) : (
-                    <Text style={[styles.number, current && styles.active]}>
-                        {props.date.getDate()}
-                    </Text>
-                )}
-            </View>
-        </Pressable>
-    );
-}
-
 export function DailyChallenges(props: DailyChallengesProps) {
     const { colors, t, language } = useAppearance();
 
@@ -78,11 +28,15 @@ export function DailyChallenges(props: DailyChallengesProps) {
     const offset = (new Date(year, index, 1).getDay() + 6) % 7;
     const count = new Date(year, index + 1, 0).getDate();
     const heading = new Intl.DateTimeFormat(language, {
+        calendar: 'gregory',
         month: 'long',
         year: 'numeric',
     });
     const weekday = new Intl.DateTimeFormat(language, { weekday: 'short' });
-    const fullDate = new Intl.DateTimeFormat(language, { dateStyle: 'full' });
+    const fullDate = new Intl.DateTimeFormat(language, {
+        calendar: 'gregory',
+        dateStyle: 'full',
+    });
 
     function monthButton(direction: number) {
         const target = new Date(year, index + direction, 1);
@@ -98,7 +52,9 @@ export function DailyChallenges(props: DailyChallengesProps) {
                 style={[styles.arrow, disabled && styles.future]}
             >
                 <ChevronIcon
-                    direction={direction < 0 ? 'left' : 'right'}
+                    direction={
+                        direction < 0 !== isRTL(language) ? 'left' : 'right'
+                    }
                     color={colors.accent}
                 />
             </Pressable>

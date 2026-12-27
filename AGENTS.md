@@ -36,6 +36,7 @@ Name each props type after its component using `<ComponentName>Props`. Use a sin
 - Read `colors` and `t` from `useAppearance()`. Keep light and dark palettes aligned in `src/theme.ts` and reuse font definitions from `src/fonts.ts`.
 - Add user-facing strings and accessibility labels to every locale in `src/translations/`. Use the English dictionary as the type reference and register new languages in `index.ts`. Preserve accessible roles, labels, and selection states on controls.
 - Keep preference defaults and validation in `src/helpers/preferences.ts` and AsyncStorage persistence in `usePreferences`. Handle missing fields in previously saved preferences.
+- Keep exactly one React component in each component file. Extract helper components into their own PascalCase files.
 
 ## Game logic
 

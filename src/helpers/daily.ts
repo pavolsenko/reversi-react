@@ -34,7 +34,10 @@ export function dailyCode(date: Date) {
 }
 
 export function dailyDateLabel(code: string, language: string) {
-    return new Intl.DateTimeFormat(language, { dateStyle: 'medium' }).format(
+    return new Intl.DateTimeFormat(language, {
+        calendar: 'gregory',
+        dateStyle: 'medium',
+    }).format(
         new Date(
             Number(code.slice(0, 4)),
             Number(code.slice(4, 6)) - 1,

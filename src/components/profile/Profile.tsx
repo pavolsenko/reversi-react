@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Pressable, View, Text } from 'react-native';
 
+import { CareerStats } from '@/components/profile/CareerStats';
 import { MenuScrollView } from '@/components/navigation/MenuScrollView';
 import { AvatarIcon } from '@/components/icons/AvatarIcon';
 import { ChevronIcon } from '@/components/icons/ChevronIcon';
@@ -15,7 +16,7 @@ import { profileStyles, iconSize } from '@/components/profile/profileStyles';
 
 interface ProfileProps {
     stats: Statistics;
-    records: Collection['records'];
+    collection: Collection;
 }
 
 const medalOrder = [Difficulty.HARD, Difficulty.MEDIUM, Difficulty.EASY];
@@ -27,7 +28,9 @@ export function Profile(props: ProfileProps) {
     const styles = profileStyles(colors);
 
     function renderMedal(level: Difficulty) {
-        const ids = boardIds.filter((id) => props.records[id]?.medal === level);
+        const ids = boardIds.filter(
+            (id) => props.collection.records[id]?.medal === level,
+        );
         const label = t[medals[level]];
         const expanded = open === level;
         const disabled = ids.length === 0;
@@ -99,6 +102,10 @@ export function Profile(props: ProfileProps) {
                 {t.medals}
             </Text>
             {medalOrder.map(renderMedal)}
+            <CareerStats
+                career={props.collection.career}
+                stats={props.stats}
+            />
         </MenuScrollView>
     );
 }

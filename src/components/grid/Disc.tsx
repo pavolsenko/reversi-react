@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { Animated, Platform } from 'react-native';
 
+import { useAppearance } from '@/theme';
+import { pieces } from '@/components/grid/finishes';
 import { Player, WHITE } from '@/interfaces/game';
 
 import { gridStyles } from '@/components/grid/gridStyles';
@@ -10,12 +12,18 @@ interface DiscProps {
 }
 
 export function Disc(props: DiscProps) {
+    const { discs, reducedMotion } = useAppearance();
     const previous = useRef(props.player);
     const [flip] = useState(
         () => new Animated.Value(props.player === WHITE ? 0 : 1),
     );
 
     useEffect(() => {
+        if (reducedMotion) {
+            previous.current = props.player;
+            flip.setValue(props.player === WHITE ? 0 : 1);
+            return;
+        }
         if (previous.current === props.player) return;
 
         previous.current = props.player;
@@ -29,7 +37,7 @@ export function Disc(props: DiscProps) {
         animation.start();
 
         return () => animation.stop();
-    }, [flip, props.player]);
+    }, [flip, props.player, reducedMotion]);
 
     const scaleX = flip.interpolate({
         inputRange: [0, 0.5, 1],
@@ -42,11 +50,23 @@ export function Disc(props: DiscProps) {
         extrapolate: 'clamp',
     });
 
+    const lightOpacity = flip.interpolate({
+        inputRange: [0.49, 0.51],
+        outputRange: [1, 0],
+        extrapolate: 'clamp',
+    });
+
     return (
         <Animated.View style={[gridStyles.disc, { transform: [{ scaleX }] }]}>
-            <Animated.View style={[gridStyles.face, gridStyles.white]} />
             <Animated.View
-                style={[gridStyles.face, gridStyles.black, { opacity }]}
+                style={[
+                    gridStyles.face,
+                    pieces[discs].white,
+                    { opacity: lightOpacity },
+                ]}
+            />
+            <Animated.View
+                style={[gridStyles.face, pieces[discs].black, { opacity }]}
             />
         </Animated.View>
     );

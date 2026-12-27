@@ -14,6 +14,16 @@ Install dependencies with `npm ci`, then run `npm start`. Scan the QR code with 
 - `npm run ios` opens the iOS Simulator on macOS.
 - `npm run web` opens the game in a browser.
 
+## Two players
+
+Choose **Play → Local 2P** to share a device. For **Online 2P**, install a native build on both phones using `npx expo run:android --device` or `npx expo run:ios --device` on macOS. Expo Go and browsers lack the native TCP module.
+
+Connect both phones to the same trusted Wi-Fi network. Allow local network access when prompted. On the first phone, select **Online 2P** and choose a board to host as White. On the second phone, enter the full room code under **Online 2P** and tap **Join** to play Black. Both players can request a rematch after the game ends.
+
+The room uses a private IPv4 address and TCP port 48652. Share the full, case-sensitive code privately with your opponent. It contains the address and a random AES key. Anyone with the code can join an empty seat. Both phones need the updated app. The earlier six-digit codes no longer work.
+
+The phones exchange fresh connection IDs and use Expo Crypto AES-GCM to protect the game messages. Each message is tied to the connection, sender and sequence number. Network addresses, timing and packet sizes remain visible. Networks that isolate clients can block connections. Keep the host screen open so the other player can rejoin. Leaving the host screen ends the room. Wi-Fi games leave the saved game and career statistics unchanged.
+
 ## Difficulty
 
 Change difficulty before the opening move or between turns.

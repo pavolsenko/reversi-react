@@ -2,6 +2,8 @@ import { memo } from 'react';
 import { Pressable, View, Text } from 'react-native';
 
 import { CellMarksIcon } from '@/components/icons/CellMarksIcon';
+import { boards } from '@/components/grid/finishes';
+import { BoardGrain } from '@/components/grid/BoardGrain';
 import { Disc } from '@/components/grid/Disc';
 import { EMPTY, VOID, WHITE, Field, Move } from '@/interfaces/game';
 import { useAppearance } from '@/theme';
@@ -19,14 +21,16 @@ interface GridCellProps extends Move {
 }
 
 export const GridCell = memo(function GridCell(props: GridCellProps) {
-    const { t } = useAppearance();
+    const { t, material } = useAppearance();
 
     if (props.field === VOID)
         return <View style={[gridStyles.cell, gridStyles.hole]} />;
 
     const hint = props.showMoves && props.legal;
     const numbered = (props.value ?? 0) > 1;
-    const lightDisc = props.field === WHITE;
+    const board = boards[material];
+    const darkMarks =
+        props.field === WHITE || (props.field === EMPTY && board.pale);
     const label = String.fromCharCode(65 + props.x) + (props.y + 1);
 
     return (
@@ -43,9 +47,11 @@ export const GridCell = memo(function GridCell(props: GridCellProps) {
             onPress={() => props.onMove(props.x, props.y)}
             style={({ pressed }) => [
                 gridStyles.cell,
+                board.cell,
                 pressed && props.legal && gridStyles.pressed,
             ]}
         >
+            <BoardGrain material={material} />
             {props.field !== EMPTY && <Disc player={props.field} />}
             {numbered && (
                 <Text
@@ -53,7 +59,7 @@ export const GridCell = memo(function GridCell(props: GridCellProps) {
                     allowFontScaling={false}
                     style={[
                         gridStyles.value,
-                        lightDisc && gridStyles.darkValue,
+                        darkMarks && gridStyles.darkValue,
                     ]}
                 >
                     {props.value}
@@ -76,7 +82,7 @@ export const GridCell = memo(function GridCell(props: GridCellProps) {
                         target={!!props.target}
                         hint={hint}
                         numbered={numbered}
-                        lightDisc={lightDisc}
+                        darkMarks={darkMarks}
                     />
                 </View>
             )}

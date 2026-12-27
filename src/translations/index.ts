@@ -18,6 +18,11 @@ import { uk } from '@/translations/uk';
 import { hr } from '@/translations/hr';
 import { el } from '@/translations/el';
 import { hi } from '@/translations/hi';
+import { bg } from '@/translations/bg';
+import { ro } from '@/translations/ro';
+import { tr } from '@/translations/tr';
+import { ar } from '@/translations/ar';
+import { fa } from '@/translations/fa';
 
 export const translations = {
     en,
@@ -40,6 +45,11 @@ export const translations = {
     hr,
     el,
     hi,
+    bg,
+    ro,
+    tr,
+    ar,
+    fa,
 };
 
 export type Language = keyof typeof translations;
@@ -65,7 +75,16 @@ export const languageNames: Record<Language, string> = {
     hr: 'Hrvatski',
     el: 'Ελληνικά',
     hi: 'हिन्दी',
+    bg: 'Български',
+    ro: 'Română',
+    tr: 'Türkçe',
+    ar: 'العربية',
+    fa: 'فارسی',
 };
+
+export function isRTL(language: string) {
+    return language === 'ar' || language === 'fa';
+}
 
 const collator = new Intl.Collator('en', { sensitivity: 'base' });
 

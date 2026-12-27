@@ -217,3 +217,36 @@ it('shortens the computer delay when Blitz time is nearly gone', async () => {
         jest.useRealTimers();
     }
 });
+
+it('excludes time spent away from an unfinished regular game', async () => {
+    jest.useFakeTimers();
+
+    try {
+        const game = startGame(
+            Difficulty.EASY,
+            undefined,
+            'classic',
+            'multiplayer',
+        );
+        const { result, rerender } = await renderHook(
+            (active: boolean) => useGame(Difficulty.EASY, active, game),
+            { initialProps: true },
+        );
+
+        await act(() => {
+            jest.advanceTimersByTime(3100);
+        });
+        await rerender(false);
+        await act(() => {
+            jest.advanceTimersByTime(20000);
+        });
+        await rerender(true);
+        await act(() => {
+            jest.advanceTimersByTime(900);
+            result.current.onWhiteMove(2, 4);
+        });
+        expect(result.current.duration).toBe(4000);
+    } finally {
+        jest.useRealTimers();
+    }
+});

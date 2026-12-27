@@ -1,55 +1,52 @@
 import { Pressable, Text, View } from 'react-native';
 
 import { SettingOption } from '@/components/settings/SettingOption';
-import { Language, languageNames, languages } from '@/translations';
 import { useAppearance } from '@/theme';
 
 import { settingsStyles } from '@/components/settings/settingsStyles';
 
-interface LanguageDropdownProps {
+interface SettingDropdownProps<T extends string> {
     open: boolean;
-    language: Language | 'system';
+    title: string;
+    value: T;
+    values: readonly T[];
+    labels: readonly string[];
+    swatches?: string[];
     onToggle: () => void;
-    onSelect: (language: Language | 'system') => void;
+    onSelect: (value: T) => void;
 }
 
-export function LanguageDropdown(props: LanguageDropdownProps) {
-    const { t, colors } = useAppearance();
+export function SettingDropdown<T extends string>(
+    props: SettingDropdownProps<T>,
+) {
+    const { colors } = useAppearance();
 
     const styles = settingsStyles(colors);
 
-    const label =
-        props.language === 'system' ? t.system : languageNames[props.language];
+    const label = props.labels[props.values.indexOf(props.value)];
 
     return (
         <View style={styles.group}>
-            <Text style={styles.label}>{t.language}</Text>
+            <Text style={styles.label}>{props.title}</Text>
             <View style={styles.dropdown}>
                 <Pressable
                     accessibilityRole="button"
                     accessibilityState={{ expanded: props.open }}
-                    accessibilityLabel={t.language + ', ' + label}
+                    accessibilityLabel={props.title + ', ' + label}
                     onPress={props.onToggle}
                     style={styles.row}
                 >
                     <Text style={styles.text}>{label}</Text>
                     <Text style={styles.text}>{props.open ? '▴' : '▾'}</Text>
                 </Pressable>
-                {props.open && (
-                    <SettingOption
-                        dropdown
-                        label={t.system}
-                        selected={props.language === 'system'}
-                        onPress={() => props.onSelect('system')}
-                    />
-                )}
                 {props.open &&
-                    languages.map((code) => (
+                    props.values.map((code, index) => (
                         <SettingOption
                             key={code}
                             dropdown
-                            label={languageNames[code]}
-                            selected={props.language === code}
+                            label={props.labels[index]}
+                            swatch={props.swatches?.[index]}
+                            selected={props.value === code}
                             onPress={() => props.onSelect(code)}
                         />
                     ))}

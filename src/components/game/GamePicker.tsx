@@ -1,6 +1,11 @@
 import { useState } from 'react';
 import { Pressable, Text, View, useWindowDimensions } from 'react-native';
 
+import { PhoneIcon } from '@/components/icons/PhoneIcon';
+import { WifiIcon } from '@/components/icons/WifiIcon';
+import { WifiLobby } from '@/components/game/WifiLobby';
+import { supportsWifi } from '@/hooks/useWifi';
+import { Room } from '@/helpers/room';
 import { MenuScrollView } from '@/components/navigation/MenuScrollView';
 import { BoardCard } from '@/components/game/BoardCard';
 import {
@@ -11,7 +16,7 @@ import {
 } from '@/helpers/collection';
 import { GameDialog } from '@/components/game/GameDialog';
 import { BoardPreview } from '@/components/grid/BoardPreview';
-import { BackIcon } from '@/components/icons/BackIcon';
+import { MenuButton } from '@/components/navigation/MenuButton';
 import { PlayIcon } from '@/components/icons/PlayIcon';
 import { ReverseIcon } from '@/components/icons/ReverseIcon';
 import { BlitzIcon } from '@/components/icons/BlitzIcon';
@@ -25,16 +30,24 @@ import { ClassicIcon } from '@/components/icons/ClassicIcon';
 import { ReimaginedIcon } from '@/components/icons/ReimaginedIcon';
 import { DiceIcon } from '@/components/icons/DiceIcon';
 import { BoardId, puzzles, collections } from '@/constants/boards';
-import { randomIndex } from '@/helpers/board';
+import { getStartGame, randomIndex } from '@/helpers/board';
 import { Session } from '@/helpers/session';
 import { Mode } from '@/interfaces/game';
 import { useAppearance } from '@/theme';
 
 import { gamePickerStyles } from '@/components/game/gamePickerStyles';
 
+const opponents = {
+    computer: PhoneIcon,
+    local2p: MultiplayerIcon,
+    online2p: WifiIcon,
+};
+export type Opponent = keyof typeof opponents;
+
 interface GamePickerProps {
-    local: boolean;
-    onLocal: (local: boolean) => void;
+    opponent: Opponent;
+    onOpponent: (value: Opponent) => void;
+    onRoom: (room: Room) => void;
     collection: Collection;
     onFavorite: (id: BoardId) => void;
     filter: BoardFilter;
@@ -74,7 +87,8 @@ export function GamePicker(props: GamePickerProps) {
     } | null>(null);
 
     const styles = gamePickerStyles(colors);
-    const saved = props.saved;
+    const online = props.opponent === 'online2p';
+    const saved = online ? null : props.saved;
     const savedName =
         saved && (saved.mode === 'standard' ? t[saved.boardId] : t[saved.mode]);
     const savedDetail =
@@ -83,7 +97,7 @@ export function GamePicker(props: GamePickerProps) {
             ? t.multiplayer
             : saved.mode === 'puzzle'
               ? t[saved.boardId]
-              : t.levels[saved.difficulty]);
+              : t.difficulty + ' ' + t.levels[saved.difficulty]);
     const cardWidth = (Math.min(568, width) - 32) * 0.48;
     const size = Math.min(100, Math.max(44, cardWidth - 92 * fontScale));
     const minHeight = Math.max(cardWidth, size + 84 * fontScale);
@@ -117,7 +131,11 @@ export function GamePicker(props: GamePickerProps) {
                 'decay',
             ] as const
         )
-            .filter((mode) => !props.local || mode !== 'endurance')
+            .filter(
+                (mode) =>
+                    !online &&
+                    (props.opponent === 'computer' || mode !== 'endurance'),
+            )
             .map((mode) => ({
                 name: t[mode],
                 description: t[`${mode}Description` as const],
@@ -128,34 +146,40 @@ export function GamePicker(props: GamePickerProps) {
     ];
 
     function start(id: BoardId, mode: Mode = 'standard') {
+        if (online) {
+            props.onRoom({ board: getStartGame(id) });
+            return;
+        }
         const puzzle = mode === 'puzzle' ? randomIndex(puzzles) : 0;
 
         if (saved) setPending({ id, mode, puzzle });
         else props.onPlay(id, mode, puzzle);
     }
 
-    function renderOpponent(local: boolean) {
-        const selected = props.local === local;
+    function renderOpponent(value: Opponent) {
+        const selected = props.opponent === value;
+        const Icon = opponents[value];
 
         return (
             <Pressable
-                key={String(local)}
+                key={value}
                 accessibilityRole="button"
                 accessibilityState={{ selected }}
-                accessibilityHint={local ? t.multiplayerDescription : undefined}
-                onPress={() => props.onLocal(local)}
+                accessibilityLabel={t[value]}
+                accessibilityHint={
+                    value === 'local2p' ? t.multiplayerDescription : undefined
+                }
+                onPress={() => props.onOpponent(value)}
                 style={[
                     styles.chip,
                     styles.opponent,
                     selected && styles.selected,
                 ]}
             >
-                {local && (
-                    <MultiplayerIcon
-                        size={20}
-                        color={selected ? colors.onAccent : colors.accent}
-                    />
-                )}
+                <Icon
+                    size={20}
+                    color={selected ? colors.onAccent : colors.accent}
+                />
                 <Text
                     style={[
                         styles.filter,
@@ -163,7 +187,7 @@ export function GamePicker(props: GamePickerProps) {
                         selected && styles.active,
                     ]}
                 >
-                    {local ? t.multiplayer : t.computer}
+                    {t[value]}
                 </Text>
             </Pressable>
         );
@@ -246,17 +270,12 @@ export function GamePicker(props: GamePickerProps) {
         >
             <View style={styles.header}>
                 {props.browsing && (
-                    <Pressable
-                        accessibilityRole="button"
-                        accessibilityLabel={t.back}
-                        onPress={props.onBack}
-                        style={styles.back}
-                    >
-                        <BackIcon
-                            color={colors.accent}
-                            size={24}
+                    <View style={styles.back}>
+                        <MenuButton
+                            action="back"
+                            onPress={props.onBack}
                         />
-                    </Pressable>
+                    </View>
                 )}
                 <Text
                     accessibilityRole="header"
@@ -268,8 +287,11 @@ export function GamePicker(props: GamePickerProps) {
                 </Text>
             </View>
             <View style={styles.opponents}>
-                {[false, true].map(renderOpponent)}
+                {(Object.keys(opponents) as Opponent[]).map(renderOpponent)}
             </View>
+            {online && (!props.browsing || !supportsWifi) && (
+                <WifiLobby onRoom={props.onRoom} />
+            )}
             {!props.browsing && saved && (
                 <Pressable
                     accessibilityRole="button"
@@ -300,16 +322,18 @@ export function GamePicker(props: GamePickerProps) {
                     <PlayIcon color={colors.accent} />
                 </Pressable>
             )}
-            {props.browsing && (
+            {props.browsing && (!online || supportsWifi) && (
                 <View style={styles.filters}>{filters.map(renderFilter)}</View>
             )}
-            <View style={styles.grid}>
-                {props.browsing
-                    ? visibleBoards(props.collection, props.filter).map(
-                          renderBoard,
-                      )
-                    : modes.map(renderMode)}
-            </View>
+            {(!online || supportsWifi) && (
+                <View style={styles.grid}>
+                    {props.browsing
+                        ? visibleBoards(props.collection, props.filter).map(
+                              renderBoard,
+                          )
+                        : modes.map(renderMode)}
+                </View>
+            )}
             {pending && (
                 <GameDialog
                     mode="replace"

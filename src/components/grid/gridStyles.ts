@@ -4,6 +4,7 @@ import { cornerRadius } from '@/theme';
 
 export const gridStyles = StyleSheet.create({
     board: {
+        direction: 'ltr',
         width: '100%',
         borderRadius: cornerRadius,
         overflow: 'hidden',
@@ -14,19 +15,15 @@ export const gridStyles = StyleSheet.create({
         flex: 1,
         alignItems: 'center',
         justifyContent: 'center',
-        backgroundColor: '#218362',
         borderWidth: 1,
-        borderColor: '#104735',
     },
-    pressed: { backgroundColor: '#49a681' },
+    pressed: { opacity: 0.7 },
     disc: { width: '80%', aspectRatio: 1 },
     face: {
         ...StyleSheet.absoluteFill,
         borderRadius: 999,
         borderBottomWidth: 3,
     },
-    white: { backgroundColor: '#fffdf3', borderColor: '#d8d5c7' },
-    black: { backgroundColor: '#192522', borderColor: '#081410' },
     value: {
         position: 'absolute',
         fontSize: 20,
@@ -43,6 +40,8 @@ export const gridStyles = StyleSheet.create({
     marker: {
         position: 'absolute',
         backgroundColor: '#ffce62',
+        borderWidth: 1,
+        borderColor: '#704612',
         width: '17%',
         aspectRatio: 1,
         borderRadius: 999,

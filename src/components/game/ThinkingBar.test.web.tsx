@@ -1,6 +1,8 @@
 import { act } from 'react';
 import { Platform } from 'react-native';
 
+import { AppearanceContext, light } from '@/theme';
+import { translations } from '@/translations';
 import { Disc } from '@/components/grid/Disc';
 import { WHITE, BLACK } from '@/interfaces/game';
 import { ThinkingBar } from '@/components/game/ThinkingBar';
@@ -58,5 +60,42 @@ it('animates the progress indicator and disc flips on web', async () => {
         await act(async () => root.unmount());
         jest.useRealTimers();
         Reflect.deleteProperty(document.documentElement, 'clientWidth');
+    }
+});
+
+it('shows a static thinking bar and changes discs immediately with reduced motion', async () => {
+    const { createRoot } = jest.requireActual('react-dom/client');
+    const container = document.createElement('div');
+    const root = createRoot(container);
+    try {
+        for (const player of [WHITE, BLACK] as const) {
+            await act(async () =>
+                root.render(
+                    <AppearanceContext.Provider
+                        value={{
+                            mode: 'light',
+                            colors: light,
+                            t: translations.en,
+                            language: 'en',
+                            material: 'walnut',
+                            discs: 'glass',
+                            reducedMotion: true,
+                        }}
+                    >
+                        <ThinkingBar />
+                        <Disc player={player} />
+                    </AppearanceContext.Provider>,
+                ),
+            );
+            const bar = container.querySelector<HTMLElement>(
+                '[role="progressbar"] > div',
+            );
+            const face = container.lastElementChild
+                ?.lastElementChild as HTMLElement;
+            expect(bar?.style.transform).toBe('');
+            expect(face.style.opacity).toBe(player === WHITE ? '0' : '1');
+        }
+    } finally {
+        await act(async () => root.unmount());
     }
 });

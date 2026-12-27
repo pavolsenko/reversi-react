@@ -1,6 +1,7 @@
 import { BoardId, boardIds, puzzles } from '@/constants/boards';
-import { getStartGame, parseLayout } from '@/helpers/board';
+import { countFlips, getStartGame, parseLayout } from '@/helpers/board';
 import { Collection, readCollection } from '@/helpers/collection';
+import { recordMatch } from '@/helpers/statistics';
 import { applyMoveForPlayer, nextTurn, scores } from '@/helpers/game';
 import {
     BLACK,
@@ -36,19 +37,25 @@ export function startGame(
     puzzle = 0,
     collection: Collection = readCollection(),
     local = rule === 'multiplayer',
+    custom?: Board,
 ) {
     const mode: Mode = rule === 'multiplayer' ? 'standard' : rule;
 
     return {
         ...position(
-            mode === 'puzzle'
-                ? parseLayout(puzzles[puzzle])
-                : getStartGame(boardId),
+            custom ??
+                (mode === 'puzzle'
+                    ? parseLayout(puzzles[puzzle])
+                    : getStartGame(boardId)),
             BLACK,
             mode,
         ),
+        custom,
         local,
         mode,
+        duration: 0,
+        deficit: 0,
+        flips: 0,
         puzzle,
         collection,
         medalLevel: difficulty,
@@ -103,6 +110,7 @@ export function rematchGame(game: Session) {
         game.puzzle,
         game.collection,
         game.local,
+        game.custom,
     );
 }
 
@@ -117,12 +125,18 @@ export function canResume(game: Session) {
 }
 
 function finishGame(game: Session): Session {
+    if (game.custom) return game;
+
     const outcome = result(game);
     const stats = { ...game.stats, [outcome]: game.stats[outcome] + 1 };
 
-    if (game.mode === 'puzzle') return { ...game, stats };
+    const collection = {
+        ...game.collection,
+        career: recordMatch(game, outcome),
+    };
+    if (game.mode === 'puzzle') return { ...game, stats, collection };
 
-    const { collection, boardId } = game;
+    const boardId = game.boardId;
     const previous = collection.records[boardId] ?? {
         wins: 0,
         losses: 0,
@@ -150,18 +164,23 @@ function finishGame(game: Session): Session {
 export function tick(game: Session, elapsed: number): Session {
     const player = game.turn;
 
-    if (!player || game.mode !== 'blitz' || elapsed <= 0) return game;
+    if (!player || elapsed <= 0) return game;
+    if (game.mode !== 'blitz')
+        return { ...game, duration: game.duration + elapsed };
+
+    const duration = game.duration + Math.min(elapsed, game.remaining[player]);
 
     const remaining = {
         ...game.remaining,
         [player]: Math.max(0, game.remaining[player] - elapsed),
     };
 
-    if (remaining[player]) return { ...game, remaining };
+    if (remaining[player]) return { ...game, duration, remaining };
 
     return finishGame({
         ...game,
         remaining,
+        duration,
         timedOut: player,
         turn: null,
         legalMoves: [],
@@ -179,9 +198,16 @@ export function playMove(game: Session, move: Move): Session {
 
     const board = applyMoveForPlayer(game.board, player, move, game.mode);
     const next = position(board, player, game.mode);
+    const deficit =
+        (game.blackCount - game.whiteCount) *
+        (game.mode === 'reverse' ? -1 : 1);
+    const flips = player === WHITE ? countFlips(game.board, board) : 0;
+
     const updated = {
         ...game,
         ...next,
+        deficit: Math.max(game.deficit, deficit),
+        flips: Math.max(game.flips, flips),
         history: [...game.history, move],
         lastComputerMove: player === BLACK ? move : null,
     };
@@ -200,6 +226,7 @@ export function undoTurn(game: Session) {
         game.puzzle,
         game.collection,
         game.local,
+        game.custom,
     );
     let previous = current;
 
@@ -210,6 +237,7 @@ export function undoTurn(game: Session) {
 
     return {
         ...previous,
+        duration: game.duration,
         remaining: game.remaining,
         medalLevel: game.medalLevel,
     };
@@ -219,6 +247,7 @@ export function serializeGame(game: Session) {
     return JSON.stringify({
         difficulty: game.difficulty,
         collection: game.collection,
+        duration: game.turn ? game.duration : 0,
         medalLevel: game.medalLevel,
         boardId: game.boardId,
         local: game.local,
@@ -305,6 +334,10 @@ export function restoreGame(raw: string | null): Session {
         );
     let game: Session = {
         ...initial,
+        duration:
+            Number.isSafeInteger(saved.duration) && saved.duration > 0
+                ? saved.duration
+                : 0,
         medalLevel:
             Number.isInteger(saved.medalLevel) &&
             saved.medalLevel >= 0 &&

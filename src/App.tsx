@@ -8,8 +8,8 @@ import { Screens } from '@/components/Screens';
 import { deviceLanguage } from '@/helpers/preferences';
 import { useSavedGame } from '@/hooks/useSavedGame';
 import { usePreferences } from '@/hooks/usePreferences';
-import { AppearanceContext, dark, light } from '@/theme';
-import { translations } from '@/translations';
+import { AppearanceContext, themes } from '@/theme';
+import { isRTL, translations } from '@/translations';
 import { fontAssets } from '@/fonts';
 
 import { appStyles, statusBarStyles } from '@/appStyles';
@@ -37,13 +37,21 @@ export default function App() {
                 : 'light'
             : preferences.theme;
 
-    const colors = mode === 'dark' ? dark : light;
+    const colors = themes[preferences.colorTheme][mode];
 
     const styles = appStyles(colors);
 
     return (
         <AppearanceContext.Provider
-            value={{ colors, language, t: translations[language] }}
+            value={{
+                mode,
+                material: preferences.material,
+                discs: preferences.discs,
+                reducedMotion: preferences.reducedMotion,
+                colors,
+                language,
+                t: translations[language],
+            }}
         >
             <SafeAreaProvider>
                 <SafeAreaView
@@ -53,7 +61,7 @@ export default function App() {
                     <StatusBar style={statusBarStyles[mode]} />
                     <SafeAreaView
                         edges={['top', 'left', 'right']}
-                        style={styles.screen}
+                        style={[styles.screen, isRTL(language) && styles.rtl]}
                     >
                         <Screens
                             initial={initial}

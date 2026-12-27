@@ -5,15 +5,16 @@ import {
     fireEvent,
     within,
 } from '@testing-library/react-native';
-import { BackHandler } from 'react-native';
+import { BackHandler, processColor } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
+import { colorThemes } from '@/helpers/preferences';
 import { dailyCode, dailySession } from '@/helpers/daily';
 import App from '@/App';
-import { playMove, startGame, serializeGame } from '@/helpers/session';
+import { playMove, startGame, serializeGame, tick } from '@/helpers/session';
 import { Difficulty, WHITE } from '@/interfaces/game';
-import { dark, light } from '@/theme';
-import { languageNames } from '@/translations';
+import { dark, light, themes } from '@/theme';
+import { languageNames, translations } from '@/translations';
 
 jest.mock('@react-native-async-storage/async-storage', () =>
     jest.requireActual(
@@ -44,6 +45,30 @@ async function press(label: string) {
     );
 }
 
+it('saves a custom board and returns to it after local play', async () => {
+    await render(<App />);
+    await screen.findByText('Board editor');
+    await press('Board editor');
+    await press('Rotation');
+    await press('A1, empty');
+    expect(screen.getByLabelText('H8, Hole')).toBeTruthy();
+    await fireEvent.changeText(screen.getByLabelText('Board name'), 'Corners');
+    await press('Save');
+    await screen.findByText('Corners');
+    await press('Back');
+    await press('Board editor');
+    await screen.findByText('Corners');
+    await fireEvent.changeText(screen.getByLabelText('Board name'), 'Draft');
+    await press('Corners');
+    await press('Undo');
+    expect(screen.getByLabelText('Board name')).toHaveDisplayValue('Draft');
+    await press('Corners');
+    await press('Two players, one device');
+    await press('Back');
+    expect(screen.getByLabelText('A1, Hole')).toBeTruthy();
+    expect(await AsyncStorage.getItem('reversi.game')).toBeNull();
+});
+
 it('follows supported device languages after saving unrelated preferences', async () => {
     mockLanguages = ['fi', 'de'];
     const app = await render(<App />);
@@ -68,6 +93,100 @@ it('opens the guest profile and returns to Home', async () => {
     ).toBeTruthy();
     await press('Home');
     expect(screen.getByText(/Reversi\s+Reimagined/)).toBeTruthy();
+});
+
+it('keeps Daily Challenge full width and splits the last row equally', async () => {
+    await render(<App />);
+    await screen.findByRole('button', { name: 'Play' });
+
+    for (const name of [/^Daily Challenge, /, /^Tutorial$/, /^Board editor$/]) {
+        const button = screen.getByRole('button', { name });
+        expect(button).toHaveStyle({ direction: 'ltr', flexDirection: 'row' });
+        expect(button.children).toHaveLength(2);
+        if (name.test('Daily Challenge, '))
+            expect(button).not.toHaveStyle({ flex: 1 });
+        else expect(button).toHaveStyle({ flex: 1 });
+    }
+});
+
+it('opens one dropdown at a time and applies every theme in both modes', async () => {
+    await render(<App />);
+    await screen.findByRole('button', { name: 'Play' });
+    await press('Settings');
+    await press('Language, System');
+    await press('Color theme, Forest');
+    expect(screen.queryByText('Deutsch')).toBeNull();
+
+    const names = translations.en.themeNames;
+    for (const [index, code] of colorThemes.entries()) {
+        if (index > 0) await press('Color theme, ' + names[index - 1]);
+        await press(names[index]);
+        for (const mode of ['light', 'dark'] as const) {
+            await fireEvent.press(screen.getByText(translations.en[mode]));
+            expect(screen.getByText('Theme')).toHaveStyle({
+                color: themes[code][mode].text,
+            });
+        }
+    }
+});
+
+it('uses dark hints on marble and light hints on slate', async () => {
+    for (const [material, color] of [
+        ['marble', '#18374b'],
+        ['slate', '#c5f1c8'],
+    ]) {
+        await AsyncStorage.setItem(
+            'reversi.preferences',
+            JSON.stringify({ material }),
+        );
+        const app = await render(<App />);
+        await screen.findByRole('button', { name: 'Tutorial' });
+        await press('Tutorial');
+        const cell = screen.getByLabelText('D2, legal move');
+        expect(
+            within(cell).getByTestId('cell-mark', {
+                includeHiddenElements: true,
+            }).props.fill.payload,
+        ).toBe(processColor(color));
+        await app.unmount();
+    }
+});
+
+it('restores independent board, disc, motion and color settings', async () => {
+    const app = await render(<App />);
+    await screen.findByRole('button', { name: 'Play' });
+    await press('Settings');
+    await press('Color theme, Forest');
+    await press('Coral');
+    expect(screen.queryByRole('radio', { name: 'Ocean' })).toBeNull();
+    await press('Color theme, Coral');
+    await press('Ocean');
+    await press('Light');
+    expect(screen.getByText('Theme')).toHaveStyle({
+        color: themes.ocean.light.text,
+    });
+    await press('Dark');
+    await press('Walnut');
+    await press('Glass');
+    await fireEvent.press(
+        within(screen.getByLabelText('Reduced motion')).getByText('On'),
+    );
+    await app.unmount();
+
+    await render(<App />);
+    await screen.findByRole('button', { name: 'Play' });
+    await press('Settings');
+    expect(screen.getByText('Theme')).toHaveStyle({
+        color: themes.ocean.dark.text,
+    });
+    await press('Color theme, Ocean');
+    for (const name of ['Ocean', 'Walnut', 'Glass'])
+        expect(screen.getByRole('radio', { name })).toBeChecked();
+    expect(
+        within(screen.getByLabelText('Reduced motion')).getByRole('radio', {
+            name: 'On',
+        }),
+    ).toBeChecked();
 });
 
 it('applies theme, language and default difficulty across launches', async () => {
@@ -155,6 +274,11 @@ it.each([
     ['Hrvatski', 'Profil', 'Gost'],
     ['Ελληνικά', 'Προφίλ', 'Επισκέπτης'],
     ['हिन्दी', 'प्रोफ़ाइल', 'अतिथि'],
+    ['Български', 'Профил', 'Гост'],
+    ['Română', 'Profil', 'Oaspete'],
+    ['Türkçe', 'Profil', 'Misafir'],
+    ['العربية', 'الملف الشخصي', 'ضيف'],
+    ['فارسی', 'نمایه', 'مهمان'],
 ])(
     'switches to %s from the language dropdown',
     async (language, profile, guest) => {
@@ -219,6 +343,26 @@ it('resumes saved progress, difficulty and undo after a relaunch', async () => {
     expect(screen.getByLabelText('White 3, Black 3')).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Undo' }));
     expect(screen.getByLabelText('White 2, Black 2')).toBeTruthy();
+});
+
+it('shows win rates, records and expandable recent results in Profile', async () => {
+    let game = tick(startGame(Difficulty.MEDIUM), 65000);
+    while (game.turn) game = playMove(game, game.legalMoves[0]);
+    await AsyncStorage.setItem('reversi.game', serializeGame(game));
+    await render(<App />);
+    await screen.findByRole('tab', { name: 'Profile' });
+    await press('Profile');
+
+    expect(screen.getByText('Average game time')).toBeTruthy();
+    expect(screen.getByText('1:05')).toBeTruthy();
+    expect(screen.getByText('Medium')).toBeTruthy();
+    expect(screen.getByText('Standard')).toBeTruthy();
+    expect(screen.getAllByText('100%')).toHaveLength(4);
+    await press('Recent games');
+    expect(screen.getByText('Classic · Medium')).toBeTruthy();
+    expect(screen.getByText('White won · 1:05')).toBeTruthy();
+    await press('Recent games');
+    expect(screen.queryByText('Classic · Medium')).toBeNull();
 });
 
 it('shows saved results on the profile', async () => {
@@ -369,11 +513,28 @@ it('lists all boards and protects a saved Diamond game until replacement is conf
     expect(screen.getByLabelText('White 2, Black 2')).toBeTruthy();
 });
 
+it('offers three opponents and explains Wi-Fi availability without native sockets', async () => {
+    await render(<App />);
+    await screen.findByRole('button', { name: 'Play' });
+    await press('Play');
+    expect(
+        screen.getByRole('button', { name: 'Computer', selected: true }),
+    ).toBeTruthy();
+    await press('Online 2P');
+    expect(
+        screen.getByRole('button', { name: 'Online 2P', selected: true }),
+    ).toBeTruthy();
+    expect(screen.getByText(/installed Android or iOS/)).toBeTruthy();
+    expect(screen.queryByText('Classic')).toBeNull();
+    await press('Computer');
+    expect(screen.getByText('Classic')).toBeTruthy();
+});
+
 it('hands the board to Black on the same device', async () => {
     await render(<App />);
     await screen.findByRole('button', { name: 'Play' });
     await press('Play');
-    await press('Multiplayer');
+    await press('Local 2P');
     await press('Classic');
     await fireEvent.press(screen.getByLabelText('C5, legal move'));
     expect(screen.getByText('Black')).toBeTruthy();
@@ -403,7 +564,9 @@ it('starts endurance on easy and advances after a win', async () => {
     await screen.findByText('Next round');
     expect(screen.getByText('Bronze')).toBeTruthy();
     await press('Next round');
-    expect(screen.getByText('Endurance · Medium · 2/3')).toBeTruthy();
+    expect(
+        screen.getByText('Endurance · Difficulty Medium · 2/3'),
+    ).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Back' }));
     await press('Reimagined');
     expect(
@@ -562,10 +725,10 @@ it('keeps the local opponent while browsing Reimagined boards', async () => {
     await render(<App />);
     await screen.findByRole('button', { name: 'Play' });
     await press('Play');
-    await press('Multiplayer');
+    await press('Local 2P');
     await press('Reimagined');
     expect(
-        screen.getByRole('button', { name: 'Multiplayer', selected: true }),
+        screen.getByRole('button', { name: 'Local 2P', selected: true }),
     ).toBeTruthy();
     await press('Fortress');
     await fireEvent.press(screen.getAllByLabelText(/legal move/)[0]);
@@ -601,14 +764,92 @@ it('finishes and replays a daily without replacing the regular game', async () =
     await render(<App />);
     await screen.findByText('Continue');
     expect(screen.getByText('Diamond · Multiplayer')).toBeTruthy();
-    await press('Daily Challenge');
+    await press('Daily Challenge, ' + date);
     if (game.turn === WHITE)
         await fireEvent.press(screen.getAllByLabelText(/legal move/)[0]);
     await screen.findByText('Rematch');
     await press('Rematch');
     await press('Back');
-    expect(screen.getByText(date + ' · ✓ Finished')).toBeTruthy();
+    expect(
+        screen.getByLabelText('Daily Challenge, ' + date + ', Finished'),
+    ).toBeTruthy();
+    expect(screen.getByText(date)).toBeTruthy();
+    expect(screen.queryByText(/Finished/)).toBeNull();
+    await press('Daily Challenge, ' + date + ', Finished');
+    expect(
+        screen.getByRole('header', { name: 'Daily Challenges' }),
+    ).toBeTruthy();
+    expect(
+        screen.getByRole('button', { name: /Finished$/, selected: true }),
+    ).toBeTruthy();
+    await press('Home');
     expect(await AsyncStorage.getItem('reversi.game')).toBe(raw);
     await press('Continue');
     expect(screen.getAllByLabelText(/legal move/).length).toBeGreaterThan(0);
+});
+
+it('exits the tutorial with Back and starts fresh on return', async () => {
+    await render(<App />);
+    await screen.findByRole('button', { name: 'Tutorial' });
+    await press('Tutorial');
+    expect(screen.queryByRole('button', { name: 'Strategy' })).toBeNull();
+    await press('D2, legal move');
+    await press('Next');
+    expect(screen.getByText('2/7')).toBeTruthy();
+    await press('Back');
+    await press('Tutorial');
+    expect(screen.getByText('1/7')).toBeTruthy();
+    expect(screen.getByLabelText('D2, legal move')).toBeTruthy();
+});
+
+it('teaches strategy and allows retries without changing a saved game', async () => {
+    const initial = startGame(
+        Difficulty.EASY,
+        undefined,
+        'classic',
+        'multiplayer',
+    );
+    const saved = playMove(initial, initial.legalMoves[0]);
+
+    await AsyncStorage.setItem('reversi.game', serializeGame(saved));
+    await render(<App />);
+    await screen.findByRole('button', { name: 'Tutorial' });
+    await press('Tutorial');
+    await press('D2, legal move');
+    expect(screen.getByLabelText('White 3, Black 0')).toBeTruthy();
+    await press('Next');
+    await press('B2, legal move');
+    expect(screen.getByLabelText('White 5, Black 0')).toBeTruthy();
+    await press('Next');
+    await press('A3, legal move');
+    expect(screen.getByText(/try the corner/)).toBeTruthy();
+    await press('Undo');
+    await press('A1, legal move');
+    expect(screen.getByText(/You took the corner/)).toBeTruthy();
+    const t = translations.en;
+    for (const [wrong, right, retry, result] of [
+        ['A3', 'C1', t.edgeRetry, t.edgeResult],
+        ['B1', 'B4', t.trapRetry, t.trapResult],
+        ['A1', 'B4', t.passRetry, t.passResult],
+    ]) {
+        await press('Next');
+        await press(wrong + ', legal move');
+        expect(screen.getByText(retry)).toBeTruthy();
+        await press('Undo');
+        await press(right + ', legal move');
+        expect(screen.getByText(result)).toBeTruthy();
+    }
+
+    await press('Next');
+    expect(screen.getByText('7/7')).toBeTruthy();
+    await press('B4, legal move');
+    expect(screen.getByLabelText('White 7, Black 9')).toBeTruthy();
+    expect(screen.getByText(t.finalRetry)).toBeTruthy();
+    await press('Undo');
+    await press('A4, legal move');
+    expect(screen.getByLabelText('White 9, Black 7')).toBeTruthy();
+    expect(screen.getByText(t.finalResult)).toBeTruthy();
+    await press('Finished');
+    await press('Continue');
+    expect(screen.getByLabelText('White 4, Black 1')).toBeTruthy();
 });

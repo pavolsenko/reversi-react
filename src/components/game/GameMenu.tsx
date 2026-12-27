@@ -1,11 +1,9 @@
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 
-import { BackIcon } from '@/components/icons/BackIcon';
-import { UndoIcon } from '@/components/icons/UndoIcon';
-import { RestartIcon } from '@/components/icons/RestartIcon';
+import { MenuButton } from '@/components/navigation/MenuButton';
 import { useAppearance } from '@/theme';
 
-import { gameStyles, menuIconSize } from '@/components/game/gameStyles';
+import { gameStyles } from '@/components/game/gameStyles';
 
 interface GameMenuProps {
     onBack: () => void;
@@ -17,52 +15,26 @@ interface GameMenuProps {
 }
 
 export function GameMenu(props: GameMenuProps) {
-    const { t, colors } = useAppearance();
+    const { colors } = useAppearance();
 
     const styles = gameStyles(colors);
 
-    const actions = [
-        {
-            id: 'back',
-            Icon: BackIcon,
-            onPress: props.onBack,
-            disabled: false,
-        },
-        {
-            id: 'undo',
-            Icon: UndoIcon,
-            onPress: props.onUndo,
-            disabled: !props.canUndo,
-        },
-        {
-            id: 'newGame',
-            Icon: RestartIcon,
-            onPress: props.onRestart,
-            disabled: props.resetDisabled,
-        },
-    ] as const;
-
     return (
         <View style={[styles.menu, props.compact && styles.compactMenu]}>
-            {actions.map((action) => (
-                <Pressable
-                    key={action.id}
-                    accessibilityRole="button"
-                    accessibilityLabel={t[action.id]}
-                    onPress={action.onPress}
-                    disabled={action.disabled}
-                    style={({ pressed }) => [
-                        styles.menuButton,
-                        action.disabled && styles.disabled,
-                        pressed && styles.pressed,
-                    ]}
-                >
-                    <action.Icon
-                        size={menuIconSize}
-                        color={colors.accent}
-                    />
-                </Pressable>
-            ))}
+            <MenuButton
+                action="back"
+                onPress={props.onBack}
+            />
+            <MenuButton
+                action="undo"
+                onPress={props.onUndo}
+                disabled={!props.canUndo}
+            />
+            <MenuButton
+                action="newGame"
+                onPress={props.onRestart}
+                disabled={props.resetDisabled}
+            />
         </View>
     );
 }

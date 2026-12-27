@@ -12,7 +12,11 @@ import { GameDialog } from '@/components/game/GameDialog';
 import { useGame } from '@/hooks/useGame';
 import { useAppearance } from '@/theme';
 
-import { gameStyles } from '@/components/game/gameStyles';
+import {
+    footerGap,
+    footerHeight,
+    gameStyles,
+} from '@/components/game/gameStyles';
 
 interface GameProps {
     dailyCode?: string;
@@ -38,11 +42,14 @@ export function Game(props: GameProps) {
     const local = game.local;
     const outcome = result(game);
     const advance = canAdvance(game);
-    const name = game.mode === 'standard' ? t[game.boardId] : t[game.mode];
+    const name = game.custom
+        ? t.editor
+        : game.mode === 'standard'
+          ? t[game.boardId]
+          : t[game.mode];
+    const difficultyLabel = t.difficulty + ' ' + t.levels[game.difficulty];
     const details =
-        local || game.mode === 'puzzle'
-            ? name
-            : name + ' · ' + t.levels[game.difficulty];
+        local || game.mode === 'puzzle' ? name : name + ' · ' + difficultyLabel;
     const info = {
         standard: null,
         territory: t.territoryDescription,
@@ -61,9 +68,7 @@ export function Game(props: GameProps) {
     const status = props.dailyCode
         ? [
               '#' + props.dailyCode,
-              game.mode === 'standard'
-                  ? t.difficulty + ' ' + t.levels[game.difficulty]
-                  : details,
+              game.mode === 'standard' ? difficultyLabel : details,
               info,
           ]
               .filter(Boolean)
@@ -113,15 +118,42 @@ export function Game(props: GameProps) {
             />
         );
 
+    const footer = (status || difficulty) && (
+        <View style={[styles.footer, compact && styles.compactFooter]}>
+            {status && (
+                <View
+                    style={[
+                        styles.levels,
+                        styles.description,
+                        game.isGameOver && styles.hiddenStatus,
+                    ]}
+                >
+                    <Text
+                        aria-hidden={game.isGameOver}
+                        adjustsFontSizeToFit
+                        numberOfLines={2}
+                        style={[
+                            styles.label,
+                            styles.status,
+                            game.isGameOver && styles.hiddenStatus,
+                        ]}
+                    >
+                        {status}
+                    </Text>
+                </View>
+            )}
+            {difficulty}
+        </View>
+    );
+
+    const extraHeight = status && difficulty ? footerHeight + footerGap : 0;
+    const boardHeight = height - (compact ? 86 : 240 + extraHeight);
     const board = (
         <View
             style={[
                 styles.content,
                 {
-                    maxWidth: Math.min(
-                        540,
-                        Math.max(240, (height - (compact ? 86 : 240)) * ratio),
-                    ),
+                    maxWidth: Math.min(540, Math.max(240, boardHeight * ratio)),
                 },
                 compact && {
                     width: Math.max(
@@ -148,17 +180,6 @@ export function Game(props: GameProps) {
                 }
                 onMove={game.onWhiteMove}
             />
-            {status && (
-                <Text
-                    aria-hidden={game.isGameOver}
-                    style={[
-                        styles.status,
-                        game.isGameOver && styles.hiddenStatus,
-                    ]}
-                >
-                    {status}
-                </Text>
-            )}
         </View>
     );
 
@@ -169,7 +190,7 @@ export function Game(props: GameProps) {
                     {board}
                     <View style={styles.controls}>
                         {menu}
-                        {difficulty}
+                        {footer}
                     </View>
                 </ScrollView>
             ) : (
@@ -178,7 +199,7 @@ export function Game(props: GameProps) {
                     <ScrollView contentContainerStyle={styles.page}>
                         {board}
                     </ScrollView>
-                    {difficulty}
+                    {footer}
                 </>
             )}
             {game.isMoveInProgress && <ThinkingBar />}

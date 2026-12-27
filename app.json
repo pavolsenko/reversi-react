@@ -2,10 +2,13 @@
   "expo": {
     "name": "Reversi",
     "slug": "reversi",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "userInterfaceStyle": "automatic",
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "infoPlist": {
+        "NSLocalNetworkUsageDescription": "Connect to another player on the same Wi-Fi network for a Reversi match."
+      }
     },
     "extra": {
       "eas": {

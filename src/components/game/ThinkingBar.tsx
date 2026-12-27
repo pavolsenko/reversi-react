@@ -11,11 +11,13 @@ import {
 import { useAppearance } from '@/theme';
 
 export function ThinkingBar() {
-    const { colors, t } = useAppearance();
+    const { colors, t, reducedMotion } = useAppearance();
     const { width } = useWindowDimensions();
     const [progress] = useState(() => new Animated.Value(0));
 
     useEffect(() => {
+        if (reducedMotion) return;
+
         const animation = Animated.loop(
             Animated.timing(progress, {
                 toValue: 1,
@@ -28,7 +30,7 @@ export function ThinkingBar() {
         animation.start();
 
         return () => animation.stop();
-    }, [progress]);
+    }, [progress, reducedMotion]);
 
     const translateX = progress.interpolate({
         inputRange: [0, 1],
@@ -46,9 +48,9 @@ export function ThinkingBar() {
             <Animated.View
                 style={{
                     flex: 1,
-                    width: width / 3,
+                    width: reducedMotion ? '100%' : width / 3,
                     backgroundColor: colors.accent,
-                    transform: [{ translateX }],
+                    transform: reducedMotion ? undefined : [{ translateX }],
                 }}
             />
         </View>
