@@ -11,6 +11,8 @@ import { useAppearance } from '@/theme';
 
 import { gamePickerStyles } from '@/components/game/gamePickerStyles';
 
+const complexityScale = { breakWeight: 5, high: 90, medium: 64 } as const;
+
 interface BoardCardProps {
     id: BoardId;
     size: number;
@@ -39,8 +41,13 @@ export function BoardCard(props: BoardCardProps) {
     const breaks = boards[props.id].layout.filter((row) =>
         /#\.+#/.test(row),
     ).length;
-    const complexity = count + breaks * 5;
-    const level = complexity > 90 ? 2 : complexity > 64 ? 1 : 0;
+    const complexity = count + breaks * complexityScale.breakWeight;
+    const level =
+        complexity > complexityScale.high
+            ? 2
+            : complexity > complexityScale.medium
+              ? 1
+              : 0;
 
     return (
         <View style={styles.boardSlot}>

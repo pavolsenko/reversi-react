@@ -15,13 +15,17 @@ export function ResultsChart(props: ResultsChartProps) {
 
     const styles = profileStyles(colors);
     const rows = props.rows.flatMap(({ label, stats }) => {
-        if (!stats) return [];
+        if (!stats) {
+            return [];
+        }
         const total = stats.wins + stats.losses + stats.draws;
 
         return total ? [{ label, stats, rate: stats.wins / total }] : [];
     });
 
-    if (!rows.length) return null;
+    if (!rows.length) {
+        return null;
+    }
 
     return (
         <>

@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { Pressable, Text, View, useWindowDimensions } from 'react-native';
 
+import { MenuAction, DialogMode } from '@/constants/navigation';
+import { BoardFilterType, OpponentType, BoardName } from '@/constants/game';
 import { PhoneIcon } from '@/components/icons/PhoneIcon';
 import { WifiIcon } from '@/components/icons/WifiIcon';
 import { WifiLobby } from '@/components/game/WifiLobby';
@@ -16,6 +18,7 @@ import {
 } from '@/helpers/collection';
 import { GameDialog } from '@/components/game/GameDialog';
 import { BoardPreview } from '@/components/grid/BoardPreview';
+import { SegmentedControl } from '@/components/navigation/SegmentedControl';
 import { MenuButton } from '@/components/navigation/MenuButton';
 import { PlayIcon } from '@/components/icons/PlayIcon';
 import { ReverseIcon } from '@/components/icons/ReverseIcon';
@@ -32,10 +35,20 @@ import { DiceIcon } from '@/components/icons/DiceIcon';
 import { BoardId, puzzles, collections } from '@/constants/boards';
 import { getStartGame, randomIndex } from '@/helpers/board';
 import { Session } from '@/helpers/session';
-import { Mode } from '@/interfaces/game';
+import { modes as gameModes, GameMode, Mode } from '@/interfaces/game';
 import { useAppearance } from '@/theme';
 
 import { gamePickerStyles } from '@/components/game/gamePickerStyles';
+
+const cardLayout = {
+    maxWidth: 568,
+    padding: 32,
+    widthRatio: 0.48,
+    maxSize: 100,
+    minSize: 44,
+    textWidth: 92,
+    textHeight: 84,
+} as const;
 
 const opponents = {
     computer: PhoneIcon,
@@ -70,10 +83,12 @@ const modeIcons = {
     decay: DecayIcon,
 };
 
+const opponentValues = Object.keys(opponents) as Opponent[];
+
 const filters: BoardFilter[] = [
-    'all',
-    'favorites',
-    'recent',
+    BoardFilterType.ALL,
+    BoardFilterType.FAVORITES,
+    BoardFilterType.RECENT,
     ...(Object.keys(collections) as (keyof typeof collections)[]),
 ];
 
@@ -87,26 +102,38 @@ export function GamePicker(props: GamePickerProps) {
     } | null>(null);
 
     const styles = gamePickerStyles(colors);
-    const online = props.opponent === 'online2p';
+    const online = props.opponent === OpponentType.ONLINE_2P;
     const saved = online ? null : props.saved;
     const savedName =
-        saved && (saved.mode === 'standard' ? t[saved.boardId] : t[saved.mode]);
+        saved &&
+        (saved.mode === GameMode.STANDARD ? t[saved.boardId] : t[saved.mode]);
     const savedDetail =
         saved &&
         (saved.local
             ? t.multiplayer
-            : saved.mode === 'puzzle'
+            : saved.mode === GameMode.PUZZLE
               ? t[saved.boardId]
               : t.difficulty + ' ' + t.levels[saved.difficulty]);
-    const cardWidth = (Math.min(568, width) - 32) * 0.48;
-    const size = Math.min(100, Math.max(44, cardWidth - 92 * fontScale));
-    const minHeight = Math.max(cardWidth, size + 84 * fontScale);
+    const cardWidth =
+        (Math.min(cardLayout.maxWidth, width) - cardLayout.padding) *
+        cardLayout.widthRatio;
+    const size = Math.min(
+        cardLayout.maxSize,
+        Math.max(
+            cardLayout.minSize,
+            cardWidth - cardLayout.textWidth * fontScale,
+        ),
+    );
+    const minHeight = Math.max(
+        cardWidth,
+        size + cardLayout.textHeight * fontScale,
+    );
     const modes = [
         {
             name: t.classic,
             description: t.classicDescription,
             Icon: ClassicIcon,
-            choose: () => start('classic'),
+            choose: () => start(BoardName.CLASSIC),
         },
         {
             name: 'Reimagined',
@@ -120,40 +147,40 @@ export function GamePicker(props: GamePickerProps) {
             Icon: DiceIcon,
             choose: () => start(randomBoard(props.collection)),
         },
-        ...(
-            [
-                'reverse',
-                'blitz',
-                'puzzle',
-                'endurance',
-                'territory',
-                'domination',
-                'decay',
-            ] as const
-        )
+        ...gameModes
+            .filter((mode) => mode !== GameMode.STANDARD)
             .filter(
                 (mode) =>
                     !online &&
-                    (props.opponent === 'computer' || mode !== 'endurance'),
+                    (props.opponent === OpponentType.COMPUTER ||
+                        mode !== GameMode.ENDURANCE),
             )
             .map((mode) => ({
                 name: t[mode],
                 description: t[`${mode}Description` as const],
                 Icon: modeIcons[mode],
                 choose: () =>
-                    start(mode === 'puzzle' ? 'mini' : 'classic', mode),
+                    start(
+                        mode === GameMode.PUZZLE
+                            ? BoardName.MINI
+                            : BoardName.CLASSIC,
+                        mode,
+                    ),
             })),
     ];
 
-    function start(id: BoardId, mode: Mode = 'standard') {
+    function start(id: BoardId, mode: Mode = GameMode.STANDARD) {
         if (online) {
             props.onRoom({ board: getStartGame(id) });
             return;
         }
-        const puzzle = mode === 'puzzle' ? randomIndex(puzzles) : 0;
+        const puzzle = mode === GameMode.PUZZLE ? randomIndex(puzzles) : 0;
 
-        if (saved) setPending({ id, mode, puzzle });
-        else props.onPlay(id, mode, puzzle);
+        if (saved) {
+            setPending({ id, mode, puzzle });
+        } else {
+            props.onPlay(id, mode, puzzle);
+        }
     }
 
     function renderOpponent(value: Opponent) {
@@ -167,7 +194,9 @@ export function GamePicker(props: GamePickerProps) {
                 accessibilityState={{ selected }}
                 accessibilityLabel={t[value]}
                 accessibilityHint={
-                    value === 'local2p' ? t.multiplayerDescription : undefined
+                    value === OpponentType.LOCAL_2P
+                        ? t.multiplayerDescription
+                        : undefined
                 }
                 onPress={() => props.onOpponent(value)}
                 style={[
@@ -193,31 +222,11 @@ export function GamePicker(props: GamePickerProps) {
         );
     }
 
-    function renderFilter(item: BoardFilter) {
-        const selected = item === props.filter;
-        const disabled =
-            (item === 'favorites' || item === 'recent') &&
-            !props.collection[item].length;
-
+    function filterDisabled(item: BoardFilter) {
         return (
-            <Pressable
-                key={item}
-                accessibilityRole="button"
-                disabled={disabled}
-                accessibilityState={{ selected, disabled }}
-                style={[
-                    styles.chip,
-                    selected && styles.selected,
-                    disabled && styles.disabled,
-                ]}
-                onPress={() => {
-                    if (!selected) props.onFilter(item);
-                }}
-            >
-                <Text style={[styles.filter, selected && styles.active]}>
-                    {t[item]}
-                </Text>
-            </Pressable>
+            (item === BoardFilterType.FAVORITES ||
+                item === BoardFilterType.RECENT) &&
+            !props.collection[item].length
         );
     }
 
@@ -272,7 +281,7 @@ export function GamePicker(props: GamePickerProps) {
                 {props.browsing && (
                     <View style={styles.back}>
                         <MenuButton
-                            action="back"
+                            action={MenuAction.BACK}
                             onPress={props.onBack}
                         />
                     </View>
@@ -287,7 +296,7 @@ export function GamePicker(props: GamePickerProps) {
                 </Text>
             </View>
             <View style={styles.opponents}>
-                {(Object.keys(opponents) as Opponent[]).map(renderOpponent)}
+                {opponentValues.map(renderOpponent)}
             </View>
             {online && (!props.browsing || !supportsWifi) && (
                 <WifiLobby onRoom={props.onRoom} />
@@ -323,7 +332,18 @@ export function GamePicker(props: GamePickerProps) {
                 </Pressable>
             )}
             {props.browsing && (!online || supportsWifi) && (
-                <View style={styles.filters}>{filters.map(renderFilter)}</View>
+                <SegmentedControl
+                    wrap
+                    values={filters}
+                    labels={filters.map((item) => t[item])}
+                    value={props.filter}
+                    isDisabled={filterDisabled}
+                    onSelect={(item) => {
+                        if (item !== props.filter) {
+                            props.onFilter(item);
+                        }
+                    }}
+                />
             )}
             {(!online || supportsWifi) && (
                 <View style={styles.grid}>
@@ -336,7 +356,7 @@ export function GamePicker(props: GamePickerProps) {
             )}
             {pending && (
                 <GameDialog
-                    mode="replace"
+                    mode={DialogMode.REPLACE}
                     onCloseClick={() => setPending(null)}
                     onResetClick={() =>
                         props.onPlay(pending.id, pending.mode, pending.puzzle)

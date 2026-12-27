@@ -3,7 +3,9 @@ import { StyleSheet } from 'react-native';
 import { fonts } from '@/fonts';
 import { cornerRadius, themedStyles } from '@/theme';
 
-export const footerHeight = 50;
+import { controlHeight } from '@/components/navigation/segmentedControlStyles';
+
+export const footerHeight = controlHeight;
 
 export const footerGap = 8;
 
@@ -20,7 +22,6 @@ export const gameStyles = themedStyles((colors) =>
         controls: { flex: 1, maxWidth: 320 },
         compactMenu: { paddingVertical: 4 },
         compactFooter: { paddingBottom: 0 },
-        vertical: { flexDirection: 'column', gap: 4 },
         page: {
             flexGrow: 1,
             alignItems: 'center',
@@ -86,21 +87,11 @@ export const gameStyles = themedStyles((colors) =>
             borderBottomWidth: 3,
         },
         label: { fontSize: 16, fontFamily: fonts.medium, color: colors.text },
-        levels: {
+        statusTrack: {
             flexDirection: 'row',
             padding: 4,
             borderRadius: cornerRadius,
             backgroundColor: colors.track,
         },
-        level: {
-            flexGrow: 1,
-            flexBasis: 0,
-            minHeight: footerHeight - 8,
-            paddingVertical: 10,
-            alignItems: 'center',
-            borderRadius: cornerRadius,
-        },
-        selected: { backgroundColor: colors.accent },
-        active: { color: colors.onAccent },
     }),
 );

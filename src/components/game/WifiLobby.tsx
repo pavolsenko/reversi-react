@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { Text, TextInput, View } from 'react-native';
 
+import { InviteScanner } from '@/components/game/InviteScanner';
 import { ActionButton } from '@/components/navigation/ActionButton';
 import { useBoards } from '@/hooks/useBoards';
-import { Room, roomAddress } from '@/helpers/room';
+import { Room, isShortCode, roomCodeLength } from '@/helpers/room';
 import { supportsWifi } from '@/hooks/useWifi';
 import { useAppearance } from '@/theme';
 
@@ -21,14 +22,16 @@ export function WifiLobby(props: WifiLobbyProps) {
 
     const styles = gamePickerStyles(colors);
     const controls = actionButtonStyles(colors);
-    const code = input.trim();
+    const code = input.trim().toUpperCase();
 
-    if (!supportsWifi)
+    if (!supportsWifi) {
         return <Text style={styles.description}>{t.nativeOnly}</Text>;
+    }
 
     return (
         <>
             <Text style={styles.description}>{t.wifiHelp}</Text>
+            <InviteScanner onJoin={(value) => props.onRoom({ code: value })} />
             <View style={controls.row}>
                 <TextInput
                     value={input}
@@ -36,17 +39,19 @@ export function WifiLobby(props: WifiLobbyProps) {
                     accessibilityLabel={t.roomCode}
                     placeholder={t.roomCode}
                     placeholderTextColor={colors.muted}
-                    maxLength={40}
+                    maxLength={roomCodeLength}
+                    keyboardType="ascii-capable"
+                    selectTextOnFocus
                     autoComplete="off"
                     spellCheck={false}
                     autoCorrect={false}
-                    autoCapitalize="none"
+                    autoCapitalize="characters"
                     style={[controls.input, styles.codeInput]}
                 />
                 <ActionButton
                     primary
                     label={t.joinRoom}
-                    disabled={!roomAddress(code)}
+                    disabled={!isShortCode(code)}
                     onPress={() => props.onRoom({ code })}
                 />
             </View>

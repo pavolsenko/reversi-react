@@ -11,7 +11,9 @@ interface BoardGrainProps {
 export function BoardGrain(props: BoardGrainProps) {
     const board = boards[props.material];
 
-    if (!board.grain) return null;
+    if (!board.grain) {
+        return null;
+    }
 
     return (
         <Svg

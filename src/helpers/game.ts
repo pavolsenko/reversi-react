@@ -1,6 +1,7 @@
-import { SEARCH, WEIGHTS, DIRECTIONS } from '@/constants/game';
+import { SCORING, SEARCH, WEIGHTS, DIRECTIONS } from '@/constants/game';
 import { getOpponent, getValidMovesForPlayer } from '@/helpers/board';
 import {
+    GameMode,
     Mode,
     WHITE,
     BLACK,
@@ -13,12 +14,20 @@ import {
     Player,
 } from '@/interfaces/game';
 
+const percentScale = 100;
+
 export function squareValue(board: Board, x: number, y: number, mode: Mode) {
     const dx = Math.min(x, board.length - 1 - x);
     const dy = Math.min(y, board[x].length - 1 - y);
 
-    if (mode === 'domination') return dx === 2 && dy === 2 ? 1 : 0;
-    if (mode === 'territory' && (!dx || !dy)) return dx === dy ? 5 : 2;
+    if (mode === GameMode.DOMINATION) {
+        return dx === SCORING.dominationInset && dy === SCORING.dominationInset
+            ? 1
+            : 0;
+    }
+    if (mode === GameMode.TERRITORY && (!dx || !dy)) {
+        return dx === dy ? SCORING.territoryCorner : SCORING.territoryEdge;
+    }
 
     return 1;
 }
@@ -29,8 +38,12 @@ export function scores(board: Board, mode: Mode) {
 
     for (const [x, column] of board.entries()) {
         for (const [y, field] of column.entries()) {
-            if (field === WHITE) whiteCount += squareValue(board, x, y, mode);
-            if (field === BLACK) blackCount += squareValue(board, x, y, mode);
+            if (field === WHITE) {
+                whiteCount += squareValue(board, x, y, mode);
+            }
+            if (field === BLACK) {
+                blackCount += squareValue(board, x, y, mode);
+            }
         }
     }
 
@@ -48,7 +61,9 @@ function decay(board: Board) {
         .flat()
         .filter((field) => field === WHITE || field === BLACK).length;
 
-    if (occupied % 4) return;
+    if (occupied % SCORING.decayInterval) {
+        return;
+    }
 
     const edge: Move[] = [];
 
@@ -57,20 +72,24 @@ function decay(board: Board) {
             if (
                 field === EMPTY &&
                 (!x || !y || x === board.length - 1 || y === column.length - 1)
-            )
+            ) {
                 edge.push({ x, y });
+            }
         }
     }
 
-    for (const cell of [edge[0], edge.at(-1)])
-        if (cell) board[cell.x][cell.y] = VOID;
+    for (const cell of [edge[0], edge.at(-1)]) {
+        if (cell) {
+            board[cell.x][cell.y] = VOID;
+        }
+    }
 }
 
 export function applyMoveForPlayer(
     board: Board,
     player: Player,
     move: Move,
-    mode: Mode = 'standard',
+    mode: Mode = GameMode.STANDARD,
 ): Board {
     const newBoard: Board = board.map((row: Field[]): Field[] => row.slice());
     const opponent: Player = getOpponent(player);
@@ -101,7 +120,9 @@ export function applyMoveForPlayer(
         }
     }
 
-    if (mode === 'decay') decay(newBoard);
+    if (mode === GameMode.DECAY) {
+        decay(newBoard);
+    }
 
     return newBoard;
 }
@@ -110,21 +131,25 @@ export function nextTurn(board: Board, last: Player) {
     const next = getOpponent(last);
     const moves = getValidMovesForPlayer(board, next);
 
-    if (moves.length) return { turn: next, legalMoves: moves };
+    if (moves.length) {
+        return { turn: next, legalMoves: moves };
+    }
 
     const legalMoves = getValidMovesForPlayer(board, last);
 
     return { turn: legalMoves.length ? last : null, legalMoves };
 }
 
-function geometry(board: Board, mode: Mode = 'standard') {
+function geometry(board: Board, mode: Mode = GameMode.STANDARD) {
     const playable = (x: number, y: number) =>
         board[x]?.[y] !== undefined && board[x][y] !== VOID;
     const corners: Move[] = [];
     let size = 0;
     const weights = board.map((column, x) =>
         column.map((field, y) => {
-            if (field === VOID) return 0;
+            if (field === VOID) {
+                return 0;
+            }
 
             size++;
             const neighbors = DIRECTIONS.filter(([dx, dy]) =>
@@ -136,7 +161,7 @@ function geometry(board: Board, mode: Mode = 'standard') {
                 return WEIGHTS.corner;
             }
 
-            return neighbors.length < 8 ? 10 : 1;
+            return neighbors.length < DIRECTIONS.length ? WEIGHTS.edge : 1;
         }),
     );
 
@@ -157,7 +182,9 @@ function positionKey(board: Board, player: Player, depth: number) {
     let key = player + depth;
 
     for (const column of board) {
-        for (const field of column) key += field[0];
+        for (const field of column) {
+            key += field[0];
+        }
     }
 
     return key;
@@ -176,12 +203,16 @@ export function* searchScore(
 ): Generator<void, number> {
     yield;
 
-    if (performance.now() >= deadline) throw timeout;
+    if (performance.now() >= deadline) {
+        throw timeout;
+    }
 
     const key = table ? positionKey(board, player, depth) : undefined;
     const cached = key && table?.get(key);
 
-    if (typeof cached === 'number') return cached;
+    if (typeof cached === 'number') {
+        return cached;
+    }
 
     const initialAlpha = alpha;
     const moves = getValidMovesForPlayer(board, player);
@@ -211,13 +242,17 @@ export function* searchScore(
 
     if (depth === 0) {
         const value =
-            (shape.mode === 'domination'
-                ? scoreMargin(board, player, shape.mode) * 1000 + moves.length
-                : shape.mode === 'territory'
-                  ? scoreMargin(board, player, shape.mode) * 10 + moves.length
+            (shape.mode === GameMode.DOMINATION
+                ? scoreMargin(board, player, shape.mode) * WEIGHTS.domination +
+                  moves.length
+                : shape.mode === GameMode.TERRITORY
+                  ? scoreMargin(board, player, shape.mode) * WEIGHTS.territory +
+                    moves.length
                   : evaluateBoardAdvanced(board, player, moves.length, shape)) *
             (reverse ? -1 : 1);
-        if (key) table?.set(key, value);
+        if (key) {
+            table?.set(key, value);
+        }
         return value;
     }
 
@@ -241,10 +276,14 @@ export function* searchScore(
         );
         alpha = Math.max(alpha, best);
 
-        if (alpha >= beta) break;
+        if (alpha >= beta) {
+            break;
+        }
     }
 
-    if (key && best > initialAlpha && best < beta) table?.set(key, best);
+    if (key && best > initialAlpha && best < beta) {
+        table?.set(key, best);
+    }
 
     return best;
 }
@@ -256,16 +295,19 @@ export function* searchMoves(
     budgetMs: number = SEARCH.budget,
     legalMoves?: Move[],
     reverse = false,
-    mode: Mode = 'standard',
+    mode: Mode = GameMode.STANDARD,
 ): Generator<void, Move | null> {
     const moves = legalMoves
         ? [...legalMoves]
         : getValidMovesForPlayer(board, player);
 
-    if (moves.length < 2) return moves[0] ?? null;
+    if (moves.length < 2) {
+        return moves[0] ?? null;
+    }
 
-    if (difficulty === Difficulty.EASY)
+    if (difficulty === Difficulty.EASY) {
         return moves[Math.floor(Math.random() * moves.length)];
+    }
 
     const deadline = performance.now() + budgetMs;
     const table =
@@ -309,7 +351,9 @@ export function* searchMoves(
                 }
             }
         } catch (error) {
-            if (error !== timeout) throw error;
+            if (error !== timeout) {
+                throw error;
+            }
 
             break;
         }
@@ -337,12 +381,15 @@ function evaluateBoardAdvanced(
         for (let y = 0; y < board[x].length; y++) {
             const field = board[x][y];
 
-            if (field === EMPTY || field === VOID) continue;
+            if (field === EMPTY || field === VOID) {
+                continue;
+            }
 
             if (
                 DIRECTIONS.some(([dx, dy]) => board[x + dx]?.[y + dy] === EMPTY)
-            )
+            ) {
                 frontier += field === player ? -1 : 1;
+            }
 
             if (field === player) {
                 positional += shape.weights[x][y];
@@ -355,14 +402,20 @@ function evaluateBoardAdvanced(
     }
 
     for (const { x, y } of shape.corners) {
-        if (board[x][y] !== EMPTY) continue;
+        if (board[x][y] !== EMPTY) {
+            continue;
+        }
 
         for (const [dx, dy] of DIRECTIONS) {
             const field = board[x + dx]?.[y + dy];
             const penalty = dx && dy ? WEIGHTS.x : WEIGHTS.c;
 
-            if (field === player) positional -= penalty;
-            if (field === opponent) positional += penalty;
+            if (field === player) {
+                positional -= penalty;
+            }
+            if (field === opponent) {
+                positional += penalty;
+            }
         }
     }
 
@@ -371,27 +424,34 @@ function evaluateBoardAdvanced(
     const parity =
         totalDiscs === 0
             ? 0
-            : (100 * (playerDiscs - opponentDiscs)) / totalDiscs;
+            : (percentScale * (playerDiscs - opponentDiscs)) / totalDiscs;
 
     const oppMoves = getValidMovesForPlayer(board, opponent).length;
     const totalMoves = myMoves + oppMoves;
     const mobility =
-        totalMoves === 0 ? 0 : (100 * (myMoves - oppMoves)) / totalMoves;
+        totalMoves === 0
+            ? 0
+            : (percentScale * (myMoves - oppMoves)) / totalMoves;
 
     const exposure = frontier * empties * WEIGHTS.frontier;
-    const score = Math.max(-8000, Math.min(8000, positional + exposure));
+    const score = Math.max(
+        -WEIGHTS.scoreLimit,
+        Math.min(WEIGHTS.scoreLimit, positional + exposure),
+    );
 
-    if (empties <= 0.25)
+    if (empties <= WEIGHTS.lateThreshold) {
         return (
             score + parity * WEIGHTS.lateParity + mobility * WEIGHTS.mobility
         );
+    }
 
-    if (empties <= 0.5)
+    if (empties <= WEIGHTS.middleThreshold) {
         return (
             score +
             parity * WEIGHTS.middleParity +
             mobility * WEIGHTS.middleMobility
         );
+    }
 
     return score + mobility * WEIGHTS.earlyMobility;
 }

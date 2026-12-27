@@ -1,11 +1,21 @@
+import { BOARD_SIZE, BOARD_ENCODING, Symmetry } from '@/constants/game';
 import { getValidMovesForPlayer } from '@/helpers/board';
 import { BLACK, WHITE, Board, Field, EMPTY, VOID } from '@/interfaces/game';
 
+const holeChance = { single: 0.24, mirrored: 0.14 } as const;
+
+const protectedRadius = 2;
+
 export const storageKey = 'reversi.boards';
 
-export const brushes = [EMPTY, VOID, WHITE, BLACK] as const;
+const encodedFields = [EMPTY, VOID, WHITE, BLACK] as const;
 
-export const mirrors = ['off', 'horizontal', 'vertical', 'rotation'] as const;
+export const mirrors = [
+    Symmetry.OFF,
+    Symmetry.HORIZONTAL,
+    Symmetry.VERTICAL,
+    Symmetry.ROTATION,
+] as const;
 
 export type Mirror = (typeof mirrors)[number];
 
@@ -18,9 +28,11 @@ export function paint(
 ) {
     const next = board.map((column) => column.slice());
     next[x][y] = field;
-    const i = mirror === 'horizontal' ? x : board.length - 1 - x;
-    const j = mirror === 'vertical' ? y : board[0].length - 1 - y;
-    if (mirror !== 'off') next[i][j] = field;
+    const i = mirror === Symmetry.HORIZONTAL ? x : board.length - 1 - x;
+    const j = mirror === Symmetry.VERTICAL ? y : board[0].length - 1 - y;
+    if (mirror !== Symmetry.OFF) {
+        next[i][j] = field;
+    }
     return next;
 }
 
@@ -34,9 +46,12 @@ export function resize(width: number, height: number, source?: Board) {
 
     return Array.from({ length: width }, (_, x) =>
         Array.from({ length: height }, (_, y): Field => {
-            if (source) return source[x + dx]?.[y + dy] ?? EMPTY;
-            if (x < left || x > left + 1 || y < top || y > top + 1)
+            if (source) {
+                return source[x + dx]?.[y + dy] ?? EMPTY;
+            }
+            if (x < left || x > left + 1 || y < top || y > top + 1) {
                 return EMPTY;
+            }
             return x - left === y - top ? WHITE : BLACK;
         }),
     );
@@ -48,9 +63,21 @@ export function generate(width: number, height: number, mirror: Mirror) {
         for (let y = 0; y < height; y++) {
             const dx = Math.abs(x - (width - 1) / 2);
             const dy = Math.abs(y - (height - 1) / 2);
-            if (dx <= 2 && dy <= 2 && Math.min(dx, dy) <= 1) continue;
-            if (Math.random() < (mirror === 'off' ? 0.24 : 0.14))
+            if (
+                dx <= protectedRadius &&
+                dy <= protectedRadius &&
+                Math.min(dx, dy) <= 1
+            ) {
+                continue;
+            }
+            if (
+                Math.random() <
+                (mirror === Symmetry.OFF
+                    ? holeChance.single
+                    : holeChance.mirrored)
+            ) {
                 board = paint(board, x, y, VOID, mirror);
+            }
         }
     }
     if (!board.some((column) => column.includes(VOID))) {
@@ -74,10 +101,14 @@ const alphabet =
 export function encode(board: Board) {
     const fields = board.flat();
     let code = alphabet[board.length] + alphabet[board[0].length];
-    for (let i = 0; i < fields.length; i += 3) {
+    for (let i = 0; i < fields.length; i += BOARD_ENCODING.cellsPerSymbol) {
         const value = fields
-            .slice(i, i + 3)
-            .reduce((sum, f, j) => sum + brushes.indexOf(f) * 4 ** j, 0);
+            .slice(i, i + BOARD_ENCODING.cellsPerSymbol)
+            .reduce(
+                (sum, f, j) =>
+                    sum + encodedFields.indexOf(f) * encodedFields.length ** j,
+                0,
+            );
         code += alphabet[value];
     }
     return code;
@@ -87,19 +118,31 @@ export function decode(code: string) {
     const w = alphabet.indexOf(code[0]);
     const h = alphabet.indexOf(code[1]);
     if (
-        w < 4 ||
-        w > 16 ||
-        h < 4 ||
-        h > 16 ||
-        code.length !== 2 + Math.ceil((w * h) / 3)
-    )
+        w < BOARD_SIZE.min ||
+        w > BOARD_SIZE.max ||
+        h < BOARD_SIZE.min ||
+        h > BOARD_SIZE.max ||
+        code.length !==
+            BOARD_ENCODING.dimensionCount +
+                Math.ceil((w * h) / BOARD_ENCODING.cellsPerSymbol)
+    ) {
         return null;
+    }
 
     const fields: Field[] = [];
-    for (const char of code.slice(2)) {
+    for (const char of code.slice(BOARD_ENCODING.dimensionCount)) {
         const n = alphabet.indexOf(char);
-        if (n < 0) return null;
-        fields.push(brushes[n % 4], brushes[(n >> 2) % 4], brushes[n >> 4]);
+        if (n < 0) {
+            return null;
+        }
+        for (let j = 0; j < BOARD_ENCODING.cellsPerSymbol; j++) {
+            fields.push(
+                encodedFields[
+                    Math.floor(n / encodedFields.length ** j) %
+                        encodedFields.length
+                ],
+            );
+        }
     }
     const board = Array.from({ length: w }, (_, x) =>
         fields.slice(x * h, (x + 1) * h),
@@ -109,17 +152,22 @@ export function decode(code: string) {
 
 export function readBoards(raw: string | null): Map<string, Board> {
     const entries: unknown = JSON.parse(raw ?? '[]');
-    if (!Array.isArray(entries)) throw new Error();
+    if (!Array.isArray(entries)) {
+        throw new Error();
+    }
     const boards = new Map<string, Board>();
     for (const pair of entries) {
         if (
             !Array.isArray(pair) ||
             typeof pair[0] !== 'string' ||
             typeof pair[1] !== 'string'
-        )
+        ) {
             throw new Error();
+        }
         const board = decode(pair[1]);
-        if (!board) throw new Error();
+        if (!board) {
+            throw new Error();
+        }
         boards.set(pair[0], board);
     }
     return boards;

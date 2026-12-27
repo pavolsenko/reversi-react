@@ -1,3 +1,4 @@
+import { BoardFilterType, BoardName } from '@/constants/game';
 import { boardIds, collections } from '@/constants/boards';
 import {
     randomBoard,
@@ -14,12 +15,14 @@ import {
     serializeGame,
     Session,
 } from '@/helpers/session';
-import { Difficulty } from '@/interfaces/game';
+import { GameMode, Difficulty } from '@/interfaces/game';
 
 function finish(initial: Session) {
     let game = initial;
 
-    while (game.turn) game = playMove(game, game.legalMoves[0]);
+    while (game.turn) {
+        game = playMove(game, game.legalMoves[0]);
+    }
 
     return game;
 }
@@ -33,28 +36,35 @@ it('lists every board in exactly one collection', () => {
 it('pins favorites and keeps recent boards unique, newest first', () => {
     let collection = toggleFavorite(readCollection(), 'flower');
 
-    expect(visibleBoards(collection, 'all')[0]).toBe('flower');
+    expect(visibleBoards(collection, BoardFilterType.ALL)[0]).toBe('flower');
     expect(visibleBoards(collection, 'nature')[0]).toBe('flower');
-    expect(visibleBoards(collection, 'favorites')).toEqual(['flower']);
+    expect(visibleBoards(collection, BoardFilterType.FAVORITES)).toEqual([
+        'flower',
+    ]);
     collection = visitBoard(
         visitBoard(visitBoard(collection, 'heart'), 'castle'),
         'heart',
     );
-    expect(visibleBoards(collection, 'recent')).toEqual(['heart', 'castle']);
+    expect(visibleBoards(collection, BoardFilterType.RECENT)).toEqual([
+        'heart',
+        'castle',
+    ]);
     expect(toggleFavorite(collection, 'flower').favorites).toEqual([]);
 });
 
 it('avoids the previous board even after playing the full catalog', () => {
     let collection = readCollection();
 
-    for (const id of boardIds) collection = visitBoard(collection, id);
+    for (const id of boardIds) {
+        collection = visitBoard(collection, id);
+    }
 
     expect(collection.recent).toHaveLength(8);
     const random = jest.spyOn(Math, 'random').mockReturnValue(0);
 
     try {
-        collection = visitBoard(collection, 'classic');
-        expect(randomBoard(collection)).not.toBe('classic');
+        collection = visitBoard(collection, BoardName.CLASSIC);
+        expect(randomBoard(collection)).not.toBe(BoardName.CLASSIC);
     } finally {
         random.mockRestore();
     }
@@ -69,8 +79,8 @@ it('upgrades medals only on better completed victories and persists board statis
         startGame(
             Difficulty.HARD,
             bronze.stats,
-            'classic',
-            'standard',
+            BoardName.CLASSIC,
+            GameMode.STANDARD,
             0,
             bronze.collection,
         ),
@@ -89,12 +99,16 @@ it('upgrades medals only on better completed victories and persists board statis
 });
 
 it('does not award medals for losses, multiplayer or puzzle results', () => {
-    for (const mode of ['reverse', 'multiplayer', 'puzzle'] as const) {
+    for (const mode of [
+        GameMode.REVERSE,
+        'multiplayer',
+        GameMode.PUZZLE,
+    ] as const) {
         const game = finish(
             startGame(
                 Difficulty.HARD,
                 undefined,
-                mode === 'puzzle' ? 'mini' : 'classic',
+                mode === GameMode.PUZZLE ? BoardName.MINI : BoardName.CLASSIC,
                 mode,
             ),
         );

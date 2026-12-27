@@ -1,6 +1,9 @@
 import type { en } from '@/translations/en';
 
 export const tr: typeof en = {
+    scanRoom: 'QR kodunu tara',
+    noCamera: 'Kamera kullanılamıyor. Beş harfi girin.',
+    verifyPair: 'İki telefonda da aynı sayı mı görünüyor?',
     local2p: 'Yerel 2K',
     online2p: 'Çevrimiçi 2K',
     wifiHelp:

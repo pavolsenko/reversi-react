@@ -6,6 +6,7 @@ import {
     useWindowDimensions,
 } from 'react-native';
 
+import { GameMode } from '@/interfaces/game';
 import { BookIcon } from '@/components/icons/BookIcon';
 import { CalendarIcon } from '@/components/icons/CalendarIcon';
 import { PlayIcon } from '@/components/icons/PlayIcon';
@@ -19,6 +20,13 @@ import { useAppearance } from '@/theme';
 
 import { homeStyles } from '@/components/home/homeStyles';
 
+const breakpoints = {
+    compactHeight: 560,
+    landscapeWidth: 540,
+    landscapeHeight: 440,
+    shortHeight: 340,
+} as const;
+
 interface HomeProps {
     onEditor: () => void;
     saved: Session | null;
@@ -30,10 +38,15 @@ interface HomeProps {
 }
 
 function resumeLabel(saved: Session, t: typeof en) {
-    const mode = saved.mode === 'standard' ? t[saved.boardId] : t[saved.mode];
+    const mode =
+        saved.mode === GameMode.STANDARD ? t[saved.boardId] : t[saved.mode];
 
-    if (saved.local) return mode + ' · ' + t.multiplayer;
-    if (saved.mode === 'puzzle') return mode;
+    if (saved.local) {
+        return mode + ' · ' + t.multiplayer;
+    }
+    if (saved.mode === GameMode.PUZZLE) {
+        return mode;
+    }
 
     return mode + ' · ' + t.difficulty + ' ' + t.levels[saved.difficulty];
 }
@@ -46,9 +59,11 @@ export function Home(props: HomeProps) {
         height: windowSize.height,
     });
 
-    const compact = size.height < 560;
-    const landscape = size.width >= 540 && size.height < 440;
-    const short = size.height < 340;
+    const compact = size.height < breakpoints.compactHeight;
+    const landscape =
+        size.width >= breakpoints.landscapeWidth &&
+        size.height < breakpoints.landscapeHeight;
+    const short = size.height < breakpoints.shortHeight;
     const styles = homeStyles(colors);
 
     const saved = props.saved;

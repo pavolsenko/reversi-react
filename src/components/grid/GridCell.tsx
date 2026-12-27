@@ -1,6 +1,7 @@
 import { memo } from 'react';
 import { Pressable, View, Text } from 'react-native';
 
+import { squareLabel } from '@/helpers/board';
 import { CellMarksIcon } from '@/components/icons/CellMarksIcon';
 import { boards } from '@/components/grid/finishes';
 import { BoardGrain } from '@/components/grid/BoardGrain';
@@ -23,15 +24,16 @@ interface GridCellProps extends Move {
 export const GridCell = memo(function GridCell(props: GridCellProps) {
     const { t, material } = useAppearance();
 
-    if (props.field === VOID)
+    if (props.field === VOID) {
         return <View style={[gridStyles.cell, gridStyles.hole]} />;
+    }
 
     const hint = props.showMoves && props.legal;
     const numbered = (props.value ?? 0) > 1;
     const board = boards[material];
     const darkMarks =
         props.field === WHITE || (props.field === EMPTY && board.pale);
-    const label = String.fromCharCode(65 + props.x) + (props.y + 1);
+    const label = squareLabel(props.x, props.y);
 
     return (
         <Pressable
@@ -79,7 +81,7 @@ export const GridCell = memo(function GridCell(props: GridCellProps) {
                     style={gridStyles.marks}
                 >
                     <CellMarksIcon
-                        target={!!props.target}
+                        target={props.target ?? false}
                         hint={hint}
                         numbered={numbered}
                         darkMarks={darkMarks}

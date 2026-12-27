@@ -1,16 +1,19 @@
-import { Pressable, Modal, ScrollView, Text, View } from 'react-native';
+import { Animated, Pressable, Modal, Text, View } from 'react-native';
 
+import { GameResultValue } from '@/constants/game';
+import { DialogMode, DialogModeValue } from '@/constants/navigation';
 import { Difficulty } from '@/interfaces/game';
 import { medals } from '@/constants/boards';
 import { MedalIcon } from '@/components/icons/MedalIcon';
+import { useDialogAnimation } from '@/hooks/useDialogAnimation';
 import { useAppearance } from '@/theme';
 
 import { gameDialogStyles } from '@/components/game/gameDialogStyles';
 
 interface GameDialogProps {
     medal?: Difficulty | null;
-    mode: 'restart' | 'result' | 'replace' | null;
-    outcome?: 'wins' | 'draws' | 'losses';
+    mode: Exclude<DialogModeValue, typeof DialogMode.DISMISSED> | null;
+    outcome?: GameResultValue;
     advance?: boolean;
     details?: string;
     onChoose?: () => void;
@@ -21,11 +24,13 @@ interface GameDialogProps {
 }
 
 export function GameDialog(props: GameDialogProps) {
-    const { t, colors, reducedMotion } = useAppearance();
+    const { t, colors } = useAppearance();
+    const visible = props.mode !== null;
+    const animation = useDialogAnimation(visible);
 
     const styles = gameDialogStyles(colors);
 
-    const confirming = props.mode !== 'result';
+    const confirming = props.mode !== DialogMode.RESULT;
 
     const labels = { wins: t.whiteWon, losses: t.blackWon, draws: t.draw };
     const outcome = props.outcome ? labels[props.outcome] : null;
@@ -43,18 +48,20 @@ export function GameDialog(props: GameDialogProps) {
 
     return (
         <Modal
-            visible={props.mode !== null}
+            visible={visible}
             transparent
-            animationType={reducedMotion ? 'none' : 'fade'}
             onRequestClose={props.onCloseClick}
         >
-            <ScrollView contentContainerStyle={styles.overlay}>
-                <View
+            <Animated.ScrollView
+                style={animation.overlay}
+                contentContainerStyle={styles.overlay}
+            >
+                <Animated.View
                     testID="game-dialog"
-                    style={styles.dialog}
+                    style={[styles.dialog, animation.panel]}
                 >
                     <Text style={styles.title}>
-                        {props.mode === 'replace'
+                        {props.mode === DialogMode.REPLACE
                             ? t.replaceGame
                             : confirming
                               ? t.restartQuestion
@@ -104,8 +111,8 @@ export function GameDialog(props: GameDialogProps) {
                             <Text style={styles.label}>{t.back}</Text>
                         </Pressable>
                     )}
-                </View>
-            </ScrollView>
+                </Animated.View>
+            </Animated.ScrollView>
         </Modal>
     );
 }

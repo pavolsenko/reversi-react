@@ -1,6 +1,9 @@
 import type { en } from '@/translations/en';
 
 export const ja: typeof en = {
+    scanRoom: 'QRコードを読み取る',
+    noCamera: 'カメラが使えません。英字5文字を入力してください。',
+    verifyPair: '両方の端末に同じ番号が表示されていますか？',
     local2p: 'ローカル2人',
     online2p: 'オンライン2人',
     wifiHelp:

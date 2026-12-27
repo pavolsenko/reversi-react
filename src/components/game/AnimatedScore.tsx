@@ -1,9 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { Animated, Platform } from 'react-native';
 
+import { DevicePlatform } from '@/constants/platform';
 import { useAppearance } from '@/theme';
 
 import { gameStyles } from '@/components/game/gameStyles';
+
+const scoreAnimation = { gain: 1.22, loss: 0.84, durationMs: 240 } as const;
 
 interface AnimatedScoreProps {
     count: number;
@@ -20,15 +23,21 @@ export function AnimatedScore(props: AnimatedScoreProps) {
             scale.setValue(1);
             return;
         }
-        if (previous.current === props.count) return;
+        if (previous.current === props.count) {
+            return;
+        }
 
-        scale.setValue(props.count > previous.current ? 1.22 : 0.84);
+        scale.setValue(
+            props.count > previous.current
+                ? scoreAnimation.gain
+                : scoreAnimation.loss,
+        );
         previous.current = props.count;
 
         const animation = Animated.timing(scale, {
             toValue: 1,
-            duration: 240,
-            useNativeDriver: Platform.OS !== 'web',
+            duration: scoreAnimation.durationMs,
+            useNativeDriver: Platform.OS !== DevicePlatform.WEB,
         });
 
         animation.start();

@@ -1,6 +1,9 @@
 import type { en } from '@/translations/en';
 
 export const nl: typeof en = {
+    scanRoom: 'QR-code scannen',
+    noCamera: 'Camera niet beschikbaar. Voer de vijf letters in.',
+    verifyPair: 'Tonen beide telefoons hetzelfde nummer?',
     local2p: 'Lokaal 2P',
     online2p: 'Online 2P',
     wifiHelp:

@@ -5,14 +5,15 @@ import {
     fireEvent,
     within,
 } from '@testing-library/react-native';
-import { BackHandler, processColor } from 'react-native';
+import { BackHandler, processColor, StyleSheet } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
+import { BoardName } from '@/constants/game';
 import { colorThemes } from '@/helpers/preferences';
 import { dailyCode, dailySession } from '@/helpers/daily';
 import App from '@/App';
 import { playMove, startGame, serializeGame, tick } from '@/helpers/session';
-import { Difficulty, WHITE } from '@/interfaces/game';
+import { GameMode, Difficulty, WHITE } from '@/interfaces/game';
 import { dark, light, themes } from '@/theme';
 import { languageNames, translations } from '@/translations';
 
@@ -49,9 +50,13 @@ it('saves a custom board and returns to it after local play', async () => {
     await render(<App />);
     await screen.findByText('Board editor');
     await press('Board editor');
+    for (const name of ['Empty', 'White', 'Black', 'Hole']) {
+        expect(screen.getByRole('button', { name })).toBeTruthy();
+    }
     await press('Rotation');
     await press('A1, empty');
-    expect(screen.getByLabelText('H8, Hole')).toBeTruthy();
+    expect(screen.getByLabelText('H8, Hole')).toHaveStyle({ borderWidth: 1 });
+    expect(screen.getByLabelText('G8, empty')).toHaveStyle({ borderWidth: 1 });
     await fireEvent.changeText(screen.getByLabelText('Board name'), 'Corners');
     await press('Save');
     await screen.findByText('Corners');
@@ -103,9 +108,11 @@ it('keeps Daily Challenge full width and splits the last row equally', async () 
         const button = screen.getByRole('button', { name });
         expect(button).toHaveStyle({ direction: 'ltr', flexDirection: 'row' });
         expect(button.children).toHaveLength(2);
-        if (name.test('Daily Challenge, '))
+        if (name.test('Daily Challenge, ')) {
             expect(button).not.toHaveStyle({ flex: 1 });
-        else expect(button).toHaveStyle({ flex: 1 });
+        } else {
+            expect(button).toHaveStyle({ flex: 1 });
+        }
     }
 });
 
@@ -119,7 +126,9 @@ it('opens one dropdown at a time and applies every theme in both modes', async (
 
     const names = translations.en.themeNames;
     for (const [index, code] of colorThemes.entries()) {
-        if (index > 0) await press('Color theme, ' + names[index - 1]);
+        if (index > 0) {
+            await press('Color theme, ' + names[index - 1]);
+        }
         await press(names[index]);
         for (const mode of ['light', 'dark'] as const) {
             await fireEvent.press(screen.getByText(translations.en[mode]));
@@ -180,8 +189,9 @@ it('restores independent board, disc, motion and color settings', async () => {
         color: themes.ocean.dark.text,
     });
     await press('Color theme, Ocean');
-    for (const name of ['Ocean', 'Walnut', 'Glass'])
+    for (const name of ['Ocean', 'Walnut', 'Glass']) {
         expect(screen.getByRole('radio', { name })).toBeChecked();
+    }
     expect(
         within(screen.getByLabelText('Reduced motion')).getByRole('radio', {
             name: 'On',
@@ -322,6 +332,27 @@ it('can return to the device language after a manual selection', async () => {
     ).toBeTruthy();
 });
 
+it('matches the in-game difficulty control to the Settings switch size', async () => {
+    await render(<App />);
+    await screen.findByRole('button', { name: 'Play' });
+    await press('Settings');
+    const option = within(
+        screen.getByLabelText('Default difficulty'),
+    ).getByRole('radio', { name: 'Medium' });
+    const { minHeight, paddingVertical } = StyleSheet.flatten(
+        option.props.style,
+    );
+    const { fontSize } = StyleSheet.flatten(
+        within(option).getByText('Medium').props.style,
+    );
+
+    await press('Play');
+    await press('Classic');
+    const button = screen.getByRole('button', { name: 'Medium' });
+    expect(button).toHaveStyle({ minHeight, paddingVertical });
+    expect(within(button).getByText('Medium')).toHaveStyle({ fontSize });
+});
+
 it('resumes saved progress, difficulty and undo after a relaunch', async () => {
     const app = await render(<App />);
     await screen.findByRole('button', { name: 'Play' });
@@ -347,7 +378,9 @@ it('resumes saved progress, difficulty and undo after a relaunch', async () => {
 
 it('shows win rates, records and expandable recent results in Profile', async () => {
     let game = tick(startGame(Difficulty.MEDIUM), 65000);
-    while (game.turn) game = playMove(game, game.legalMoves[0]);
+    while (game.turn) {
+        game = playMove(game, game.legalMoves[0]);
+    }
     await AsyncStorage.setItem('reversi.game', serializeGame(game));
     await render(<App />);
     await screen.findByRole('tab', { name: 'Profile' });
@@ -377,8 +410,9 @@ it('shows saved results on the profile', async () => {
     await render(<App />);
     await screen.findByRole('button', { name: 'Play' });
     await press('Profile');
-    for (const label of ['Wins', '12', 'Losses', '5', 'Draws', '3'])
+    for (const label of ['Wins', '12', 'Losses', '5', 'Draws', '3']) {
         expect(screen.getByText(label)).toBeTruthy();
+    }
 });
 
 it('remembers the last move marker independently of move hints', async () => {
@@ -544,12 +578,19 @@ it('hands the board to Black on the same device', async () => {
 });
 
 it('starts endurance on easy and advances after a win', async () => {
-    let game = startGame(Difficulty.EASY, undefined, 'classic', 'endurance');
+    let game = startGame(
+        Difficulty.EASY,
+        undefined,
+        BoardName.CLASSIC,
+        GameMode.ENDURANCE,
+    );
 
     while (game.turn) {
         const next = playMove(game, game.legalMoves[0]);
 
-        if (!next.turn) break;
+        if (!next.turn) {
+            break;
+        }
 
         game = next;
     }
@@ -559,8 +600,9 @@ it('starts endurance on easy and advances after a win', async () => {
     await screen.findByRole('button', { name: 'Play' });
     await press('Play');
     await press('Resume');
-    if (game.turn === WHITE)
+    if (game.turn === WHITE) {
         await fireEvent.press(screen.getAllByLabelText(/legal move/)[0]);
+    }
     await screen.findByText('Next round');
     expect(screen.getByText('Bronze')).toBeTruthy();
     await press('Next round');
@@ -577,12 +619,19 @@ it('starts endurance on easy and advances after a win', async () => {
 });
 
 it('returns to game selection with Back from the endgame dialog', async () => {
-    let game = startGame(Difficulty.EASY, undefined, 'mini', 'multiplayer');
+    let game = startGame(
+        Difficulty.EASY,
+        undefined,
+        BoardName.MINI,
+        'multiplayer',
+    );
 
     while (game.turn) {
         const next = playMove(game, game.legalMoves[0]);
 
-        if (!next.turn) break;
+        if (!next.turn) {
+            break;
+        }
 
         game = next;
     }
@@ -752,7 +801,9 @@ it('finishes and replays a daily without replacing the regular game', async () =
     while (game.turn) {
         const next = playMove(game, game.legalMoves[0]);
 
-        if (!next.turn) break;
+        if (!next.turn) {
+            break;
+        }
         game = next;
     }
 
@@ -765,8 +816,9 @@ it('finishes and replays a daily without replacing the regular game', async () =
     await screen.findByText('Continue');
     expect(screen.getByText('Diamond · Multiplayer')).toBeTruthy();
     await press('Daily Challenge, ' + date);
-    if (game.turn === WHITE)
+    if (game.turn === WHITE) {
         await fireEvent.press(screen.getAllByLabelText(/legal move/)[0]);
+    }
     await screen.findByText('Rematch');
     await press('Rematch');
     await press('Back');
@@ -806,7 +858,7 @@ it('teaches strategy and allows retries without changing a saved game', async ()
     const initial = startGame(
         Difficulty.EASY,
         undefined,
-        'classic',
+        BoardName.CLASSIC,
         'multiplayer',
     );
     const saved = playMove(initial, initial.legalMoves[0]);

@@ -18,9 +18,11 @@ Install dependencies with `npm ci`, then run `npm start`. Scan the QR code with 
 
 Choose **Play → Local 2P** to share a device. For **Online 2P**, install a native build on both phones using `npx expo run:android --device` or `npx expo run:ios --device` on macOS. Expo Go and browsers lack the native TCP module.
 
-Connect both phones to the same trusted Wi-Fi network. Allow local network access when prompted. On the first phone, select **Online 2P** and choose a board to host as White. On the second phone, enter the full room code under **Online 2P** and tap **Join** to play Black. Both players can request a rematch after the game ends.
+Connect both phones to the same trusted Wi-Fi network. Allow local network access when prompted. On the first phone, select **Online 2P** and choose a board to host as White. On the second phone, select **Online 2P → Scan QR code** and point the camera at the host’s QR code to join as Black. Both players can request a rematch after the game ends.
 
-The room uses a private IPv4 address and TCP port 48652. Share the full, case-sensitive code privately with your opponent. It contains the address and a random AES key. Anyone with the code can join an empty seat. Both phones need the updated app. The earlier six-digit codes no longer work.
+Without camera access, enter the five letters under the QR code and tap **Join**. Check that the same six digits appear on both phones before tapping **Yes** on each. If they differ, tap **No**. The first two letters locate the host when both private IPv4 addresses share their first three numbers. Use the QR code if they differ.
+
+The room uses TCP port 48652. Keep the QR code private because it contains the host address and a random AES key. Anyone who scans it can join an empty seat. Manual pairing uses fresh keys and requires confirmation on both phones. Both phones need the updated app.
 
 The phones exchange fresh connection IDs and use Expo Crypto AES-GCM to protect the game messages. Each message is tied to the connection, sender and sequence number. Network addresses, timing and packet sizes remain visible. Networks that isolate clients can block connections. Keep the host screen open so the other player can rejoin. Leaving the host screen ends the room. Wi-Fi games leave the saved game and career statistics unchanged.
 

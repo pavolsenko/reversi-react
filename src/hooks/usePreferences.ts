@@ -16,7 +16,9 @@ export function usePreferences() {
     }, []);
 
     function update(change: Partial<Preferences>) {
-        if (!preferences) return;
+        if (!preferences) {
+            return;
+        }
 
         const next = { ...preferences, ...change };
         setPreferences(next);

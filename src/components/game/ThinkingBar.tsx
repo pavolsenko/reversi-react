@@ -8,7 +8,10 @@ import {
     View,
 } from 'react-native';
 
+import { DevicePlatform } from '@/constants/platform';
 import { useAppearance } from '@/theme';
+
+const cycleDurationMs = 1100;
 
 export function ThinkingBar() {
     const { colors, t, reducedMotion } = useAppearance();
@@ -16,14 +19,16 @@ export function ThinkingBar() {
     const [progress] = useState(() => new Animated.Value(0));
 
     useEffect(() => {
-        if (reducedMotion) return;
+        if (reducedMotion) {
+            return;
+        }
 
         const animation = Animated.loop(
             Animated.timing(progress, {
                 toValue: 1,
-                duration: 1100,
+                duration: cycleDurationMs,
                 easing: Easing.linear,
-                useNativeDriver: Platform.OS !== 'web',
+                useNativeDriver: Platform.OS !== DevicePlatform.WEB,
             }),
         );
 

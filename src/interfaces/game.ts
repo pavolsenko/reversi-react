@@ -23,15 +23,23 @@ export enum Difficulty {
     HARD,
 }
 
-export const modes = [
-    'standard',
-    'reverse',
-    'blitz',
-    'puzzle',
-    'endurance',
-    'territory',
-    'domination',
-    'decay',
-] as const;
+export const difficultyLevels: readonly Difficulty[] = [
+    Difficulty.EASY,
+    Difficulty.MEDIUM,
+    Difficulty.HARD,
+];
+
+export const GameMode = {
+    STANDARD: 'standard',
+    REVERSE: 'reverse',
+    BLITZ: 'blitz',
+    PUZZLE: 'puzzle',
+    ENDURANCE: 'endurance',
+    TERRITORY: 'territory',
+    DOMINATION: 'domination',
+    DECAY: 'decay',
+} as const;
+
+export const modes = Object.values(GameMode);
 
 export type Mode = (typeof modes)[number];

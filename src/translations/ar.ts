@@ -1,6 +1,9 @@
 import type { en } from '@/translations/en';
 
 export const ar: typeof en = {
+    scanRoom: 'مسح رمز QR',
+    noCamera: 'الكاميرا غير متاحة. أدخل الأحرف الخمسة.',
+    verifyPair: 'هل يظهر الرقم نفسه على الهاتفين؟',
     local2p: 'محلي ٢',
     online2p: 'عبر الشبكة ٢',
     wifiHelp: 'وصّل الهاتفين بشبكة واي فاي واحدة. اختر لوحة أو أدخل رمز المضيف.',

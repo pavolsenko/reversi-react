@@ -43,7 +43,6 @@ export function SettingDropdown<T extends string>(
                     props.values.map((code, index) => (
                         <SettingOption
                             key={code}
-                            dropdown
                             label={props.labels[index]}
                             swatch={props.swatches?.[index]}
                             selected={props.value === code}

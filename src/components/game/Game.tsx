@@ -1,11 +1,13 @@
 import { useState } from 'react';
 import { ScrollView, Text, View, useWindowDimensions } from 'react-native';
 
+import { MS_PER_SECOND } from '@/constants/platform';
+import { DialogMode } from '@/constants/navigation';
 import { GameMenu } from '@/components/game/GameMenu';
 import { Scoreboard } from '@/components/game/Scoreboard';
-import { DifficultySelector } from '@/components/game/DifficultySelector';
+import { SegmentedControl } from '@/components/navigation/SegmentedControl';
 import { canAdvance, result } from '@/helpers/session';
-import { WHITE } from '@/interfaces/game';
+import { difficultyLevels, GameMode, WHITE } from '@/interfaces/game';
 import { Grid } from '@/components/grid/Grid';
 import { ThinkingBar } from '@/components/game/ThinkingBar';
 import { GameDialog } from '@/components/game/GameDialog';
@@ -17,6 +19,16 @@ import {
     footerHeight,
     gameStyles,
 } from '@/components/game/gameStyles';
+
+const layout = {
+    compactHeight: 520,
+    compactControls: 86,
+    controls: 190 + footerHeight,
+    maxBoard: 540,
+    minBoard: 240,
+    compactMinBoard: 180,
+    compactWidthRatio: 0.52,
+} as const;
 
 interface GameProps {
     dailyCode?: string;
@@ -30,11 +42,13 @@ interface GameProps {
 export function Game(props: GameProps) {
     const { colors, t } = useAppearance();
     const { width, height } = useWindowDimensions();
-    const [dialog, setDialog] = useState<'restart' | 'dismissed' | null>(null);
+    const [dialog, setDialog] = useState<
+        typeof DialogMode.RESTART | typeof DialogMode.DISMISSED | null
+    >(null);
 
     const styles = gameStyles(colors);
 
-    const compact = height < 520 && width > height;
+    const compact = height < layout.compactHeight && width > height;
 
     const game = props.game;
     const ratio = game.board.length / game.board[0].length;
@@ -44,12 +58,14 @@ export function Game(props: GameProps) {
     const advance = canAdvance(game);
     const name = game.custom
         ? t.editor
-        : game.mode === 'standard'
+        : game.mode === GameMode.STANDARD
           ? t[game.boardId]
           : t[game.mode];
     const difficultyLabel = t.difficulty + ' ' + t.levels[game.difficulty];
     const details =
-        local || game.mode === 'puzzle' ? name : name + ' · ' + difficultyLabel;
+        local || game.mode === GameMode.PUZZLE
+            ? name
+            : name + ' · ' + difficultyLabel;
     const info = {
         standard: null,
         territory: t.territoryDescription,
@@ -60,15 +76,15 @@ export function Game(props: GameProps) {
         endurance:
             details + ' · ' + (game.difficulty + 1) + '/' + t.levels.length,
         blitz: [
-            Math.ceil(game.remaining.white / 1000),
+            Math.ceil(game.remaining.white / MS_PER_SECOND),
             t.blitz,
-            Math.ceil(game.remaining.black / 1000),
+            Math.ceil(game.remaining.black / MS_PER_SECOND),
         ].join(' · '),
     }[game.mode];
     const status = props.dailyCode
         ? [
               '#' + props.dailyCode,
-              game.mode === 'standard' ? difficultyLabel : details,
+              game.mode === GameMode.STANDARD ? difficultyLabel : details,
               info,
           ]
               .filter(Boolean)
@@ -94,7 +110,7 @@ export function Game(props: GameProps) {
             compact={compact}
             onBack={props.onBack}
             onRestart={() =>
-                game.isGameOver ? rematch() : setDialog('restart')
+                game.isGameOver ? rematch() : setDialog(DialogMode.RESTART)
             }
             onUndo={game.undo}
             canUndo={game.history.length > 0 && !game.isGameOver}
@@ -108,13 +124,16 @@ export function Game(props: GameProps) {
     const difficulty =
         props.dailyCode ||
         local ||
-        game.mode === 'endurance' ||
-        game.mode === 'puzzle' ? null : (
-            <DifficultySelector
-                compact={compact}
-                difficulty={game.difficulty}
-                setDifficulty={game.setDifficulty}
-                isMoveInProgress={game.isMoveInProgress}
+        game.mode === GameMode.ENDURANCE ||
+        game.mode === GameMode.PUZZLE ? null : (
+            <SegmentedControl
+                label={t.difficulty}
+                vertical={compact}
+                values={difficultyLevels}
+                labels={t.levels}
+                value={game.difficulty}
+                onSelect={game.setDifficulty}
+                disabled={game.isMoveInProgress}
             />
         );
 
@@ -123,7 +142,7 @@ export function Game(props: GameProps) {
             {status && (
                 <View
                     style={[
-                        styles.levels,
+                        styles.statusTrack,
                         styles.description,
                         game.isGameOver && styles.hiddenStatus,
                     ]}
@@ -147,18 +166,26 @@ export function Game(props: GameProps) {
     );
 
     const extraHeight = status && difficulty ? footerHeight + footerGap : 0;
-    const boardHeight = height - (compact ? 86 : 240 + extraHeight);
+    const boardHeight =
+        height -
+        (compact ? layout.compactControls : layout.controls + extraHeight);
     const board = (
         <View
             style={[
                 styles.content,
                 {
-                    maxWidth: Math.min(540, Math.max(240, boardHeight * ratio)),
+                    maxWidth: Math.min(
+                        layout.maxBoard,
+                        Math.max(layout.minBoard, boardHeight * ratio),
+                    ),
                 },
                 compact && {
                     width: Math.max(
-                        180,
-                        Math.min((height - 86) * ratio, width * 0.52),
+                        layout.compactMinBoard,
+                        Math.min(
+                            boardHeight * ratio,
+                            width * layout.compactWidthRatio,
+                        ),
                     ),
                     flexGrow: 0,
                 },
@@ -210,17 +237,17 @@ export function Game(props: GameProps) {
                 advance={advance}
                 onChoose={props.onChoose}
                 mode={
-                    dialog === 'restart' && !game.isGameOver
-                        ? 'restart'
-                        : game.isGameOver && dialog !== 'dismissed'
-                          ? 'result'
+                    dialog === DialogMode.RESTART && !game.isGameOver
+                        ? DialogMode.RESTART
+                        : game.isGameOver && dialog !== DialogMode.DISMISSED
+                          ? DialogMode.RESULT
                           : null
                 }
                 whiteCount={game.whiteCount}
                 blackCount={game.blackCount}
                 onResetClick={game.isGameOver ? rematch : restart}
                 onCloseClick={() =>
-                    setDialog(game.isGameOver ? 'dismissed' : null)
+                    setDialog(game.isGameOver ? DialogMode.DISMISSED : null)
                 }
             />
         </>

@@ -1,12 +1,18 @@
 import { useState } from 'react';
 import { ScrollView, Text, TextInput, View } from 'react-native';
 
+import { MenuAction } from '@/constants/navigation';
+import {
+    BOARD_SIZE,
+    MAX_BOARD_CODE_LENGTH,
+    Symmetry,
+    BoardName,
+} from '@/constants/game';
 import { MenuButton } from '@/components/navigation/MenuButton';
 import { ActionButton } from '@/components/navigation/ActionButton';
 import { EditorMatch } from '@/components/editor/EditorMatch';
 import { EditorGrid } from '@/components/grid/EditorGrid';
 import {
-    brushes,
     decode,
     encode,
     generate,
@@ -19,11 +25,25 @@ import {
 import { Preferences } from '@/helpers/preferences';
 import { Session, startGame } from '@/helpers/session';
 import { useBoards } from '@/hooks/useBoards';
-import { Board, Field, VOID } from '@/interfaces/game';
+import {
+    GameMode,
+    Board,
+    Field,
+    VOID,
+    EMPTY,
+    WHITE,
+    BLACK,
+} from '@/interfaces/game';
 import { useAppearance } from '@/theme';
 
 import { actionButtonStyles } from '@/components/navigation/actionButtonStyles';
 import { editorStyles } from '@/components/editor/editorStyles';
+
+const brushes = [EMPTY, VOID, WHITE, BLACK] as const;
+
+const maxUndoSteps = 99;
+
+const maxBoardNameLength = 40;
 
 interface BoardEditorProps {
     preferences: Preferences;
@@ -31,12 +51,12 @@ interface BoardEditorProps {
 }
 
 export function BoardEditor(props: BoardEditorProps) {
-    const { colors, t } = useAppearance();
+    const { colors, t, language } = useAppearance();
     const [history, setHistory] = useState<
         { board: Board; previousName?: string }[]
-    >(() => [{ board: resize(8, 8) }]);
+    >(() => [{ board: resize(BOARD_SIZE.standard, BOARD_SIZE.standard) }]);
     const [brush, setBrush] = useState<Field>(VOID);
-    const [mirror, setMirror] = useState<Mirror>('off');
+    const [mirror, setMirror] = useState<Mirror>(Symmetry.OFF);
     const [match, setMatch] = useState<Session | null>(null);
     const { saved, busy, error, persist } = useBoards();
     const [name, setName] = useState('');
@@ -50,19 +70,26 @@ export function BoardEditor(props: BoardEditorProps) {
     const height = board[0].length;
     const moves = opening(board);
     const code = encode(board);
+
     const imported = input ? decode(input.trim()) : null;
     const key = name.trim();
     const existing = saved?.get(key);
 
+    function buttonLabel(label: string) {
+        return label.charAt(0).toLocaleUpperCase(language) + label.slice(1);
+    }
+
     function edit(next: Board, title?: string) {
         setHistory([
-            ...history.slice(-99),
+            ...history.slice(-maxUndoSteps),
             {
                 board: next,
                 previousName: title === undefined ? undefined : name,
             },
         ]);
-        if (title !== undefined) setName(title);
+        if (title !== undefined) {
+            setName(title);
+        }
         setInput(null);
     }
 
@@ -71,8 +98,8 @@ export function BoardEditor(props: BoardEditorProps) {
             startGame(
                 props.preferences.difficulty,
                 undefined,
-                'classic',
-                'standard',
+                BoardName.CLASSIC,
+                GameMode.STANDARD,
                 0,
                 undefined,
                 local,
@@ -82,12 +109,14 @@ export function BoardEditor(props: BoardEditorProps) {
     }
 
     function editUndo() {
-        if (current.previousName !== undefined) setName(current.previousName);
+        if (current.previousName !== undefined) {
+            setName(current.previousName);
+        }
         setHistory(history.slice(0, -1));
         setInput(null);
     }
 
-    if (match)
+    if (match) {
         return (
             <EditorMatch
                 initial={match}
@@ -95,6 +124,7 @@ export function BoardEditor(props: BoardEditorProps) {
                 onBack={() => setMatch(null)}
             />
         );
+    }
 
     return (
         <ScrollView
@@ -103,7 +133,7 @@ export function BoardEditor(props: BoardEditorProps) {
         >
             <View style={styles.header}>
                 <MenuButton
-                    action="back"
+                    action={MenuAction.BACK}
                     onPress={props.onExit}
                 />
                 <Text
@@ -113,7 +143,7 @@ export function BoardEditor(props: BoardEditorProps) {
                     {t.editor}
                 </Text>
                 <MenuButton
-                    action="undo"
+                    action={MenuAction.UNDO}
                     disabled={history.length === 1}
                     onPress={editUndo}
                 />
@@ -122,7 +152,7 @@ export function BoardEditor(props: BoardEditorProps) {
                 <ActionButton
                     label={t.width + ' −'}
                     symbol="−"
-                    disabled={width <= 4}
+                    disabled={width <= BOARD_SIZE.min}
                     onPress={() => edit(resize(width - 1, height, board))}
                 />
                 <Text style={styles.text}>
@@ -131,13 +161,13 @@ export function BoardEditor(props: BoardEditorProps) {
                 <ActionButton
                     label={t.width + ' +'}
                     symbol="+"
-                    disabled={width >= 16}
+                    disabled={width >= BOARD_SIZE.max}
                     onPress={() => edit(resize(width + 1, height, board))}
                 />
                 <ActionButton
                     label={t.height + ' −'}
                     symbol="−"
-                    disabled={height <= 4}
+                    disabled={height <= BOARD_SIZE.min}
                     onPress={() => edit(resize(width, height - 1, board))}
                 />
                 <Text style={styles.text}>
@@ -146,7 +176,7 @@ export function BoardEditor(props: BoardEditorProps) {
                 <ActionButton
                     label={t.height + ' +'}
                     symbol="+"
-                    disabled={height >= 16}
+                    disabled={height >= BOARD_SIZE.max}
                     onPress={() => edit(resize(width, height + 1, board))}
                 />
             </View>
@@ -158,7 +188,7 @@ export function BoardEditor(props: BoardEditorProps) {
                 {brushes.map((field) => (
                     <ActionButton
                         key={field}
-                        label={t[field]}
+                        label={buttonLabel(t[field])}
                         selected={brush === field}
                         onPress={() => setBrush(field)}
                     />
@@ -169,7 +199,7 @@ export function BoardEditor(props: BoardEditorProps) {
                 {mirrors.map((value) => (
                     <ActionButton
                         key={value}
-                        label={t[value]}
+                        label={buttonLabel(t[value])}
                         selected={mirror === value}
                         onPress={() => setMirror(value)}
                     />
@@ -214,7 +244,7 @@ export function BoardEditor(props: BoardEditorProps) {
                 accessibilityLabel={t.boardName}
                 value={name}
                 onChangeText={setName}
-                maxLength={40}
+                maxLength={maxBoardNameLength}
             />
             <View style={controls.row}>
                 <ActionButton
@@ -253,7 +283,7 @@ export function BoardEditor(props: BoardEditorProps) {
                 style={controls.input}
                 accessibilityLabel={t.boardCode}
                 value={input ?? code}
-                maxLength={88}
+                maxLength={MAX_BOARD_CODE_LENGTH}
                 selectTextOnFocus
                 autoCapitalize="none"
                 autoCorrect={false}
@@ -264,7 +294,9 @@ export function BoardEditor(props: BoardEditorProps) {
                 label={t.importBoard}
                 disabled={!imported}
                 onPress={() => {
-                    if (imported) edit(imported, '');
+                    if (imported) {
+                        edit(imported, '');
+                    }
                 }}
             />
         </ScrollView>

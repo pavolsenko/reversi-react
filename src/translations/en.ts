@@ -1,4 +1,7 @@
 export const en = {
+    scanRoom: 'Scan QR code',
+    noCamera: 'Camera unavailable. Enter the five letters instead.',
+    verifyPair: 'Do both phones show the same number?',
     local2p: 'Local 2P',
     online2p: 'Online 2P',
     wifiHelp:

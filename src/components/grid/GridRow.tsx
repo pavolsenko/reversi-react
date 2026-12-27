@@ -1,5 +1,6 @@
 import { View } from 'react-native';
 
+import { GameMode } from '@/interfaces/game';
 import { squareValue } from '@/helpers/game';
 import type { GridProps } from '@/components/grid/Grid';
 import { GridCell } from '@/components/grid/GridCell';
@@ -15,7 +16,8 @@ export function GridRow(props: GridRowProps) {
         <View style={gridStyles.row}>
             {props.board.map((column, x) => {
                 const value =
-                    props.mode === 'territory' || props.mode === 'domination'
+                    props.mode === GameMode.TERRITORY ||
+                    props.mode === GameMode.DOMINATION
                         ? squareValue(props.board, x, props.y, props.mode)
                         : 0;
 
@@ -23,7 +25,9 @@ export function GridRow(props: GridRowProps) {
                     <GridCell
                         key={x}
                         value={value}
-                        target={props.mode === 'domination' && value === 1}
+                        target={
+                            props.mode === GameMode.DOMINATION && value === 1
+                        }
                         x={x}
                         y={props.y}
                         field={column[props.y]}

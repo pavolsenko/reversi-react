@@ -1,5 +1,6 @@
 import { Pressable, View } from 'react-native';
 
+import { squareLabel } from '@/helpers/board';
 import { Board, WHITE, BLACK, VOID } from '@/interfaces/game';
 import { useAppearance } from '@/theme';
 
@@ -36,10 +37,7 @@ export function EditorGrid(props: EditorGridProps) {
                                 key={x}
                                 accessibilityRole="button"
                                 accessibilityLabel={
-                                    String.fromCharCode(65 + x) +
-                                    (y + 1) +
-                                    ', ' +
-                                    t[field]
+                                    squareLabel(x, y) + ', ' + t[field]
                                 }
                                 style={[
                                     styles.cell,

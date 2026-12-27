@@ -28,9 +28,11 @@ it('hosts saved boards and only enables joining for valid local room codes', asy
     const join = screen.getByRole('button', { name: 'Join' });
     await fireEvent.changeText(input, '192.168.1.1');
     expect(join).toBeDisabled();
-    await fireEvent.changeText(input, '192.168.1.1-ABCDEFGHIJKLMNOPQRSTUQ');
+    await fireEvent.changeText(input, 'ak');
+    expect(join).toBeDisabled();
+    await fireEvent.changeText(input, 'akmpt');
     await fireEvent.press(join);
     expect(open).toHaveBeenLastCalledWith({
-        code: '192.168.1.1-ABCDEFGHIJKLMNOPQRSTUQ',
+        code: 'AKMPT',
     });
 });

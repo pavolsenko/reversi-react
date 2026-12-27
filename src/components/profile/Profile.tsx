@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Pressable, View, Text } from 'react-native';
 
+import { GameResult } from '@/constants/game';
 import { CareerStats } from '@/components/profile/CareerStats';
 import { MenuScrollView } from '@/components/navigation/MenuScrollView';
 import { AvatarIcon } from '@/components/icons/AvatarIcon';
@@ -86,7 +87,9 @@ export function Profile(props: ProfileProps) {
                 />
             </View>
             <Text style={styles.name}>{t.guest}</Text>
-            {(['wins', 'losses', 'draws'] as const).map((key) => (
+            {(
+                [GameResult.WINS, GameResult.LOSSES, GameResult.DRAWS] as const
+            ).map((key) => (
                 <View
                     key={key}
                     style={styles.row}

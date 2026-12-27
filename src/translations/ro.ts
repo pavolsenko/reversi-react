@@ -1,6 +1,9 @@
 import type { en } from '@/translations/en';
 
 export const ro: typeof en = {
+    scanRoom: 'Scanează codul QR',
+    noCamera: 'Camera nu este disponibilă. Introdu cele cinci litere.',
+    verifyPair: 'Ambele telefoane afișează același număr?',
     local2p: 'Local 2J',
     online2p: 'Online 2J',
     wifiHelp:

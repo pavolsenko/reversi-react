@@ -1,6 +1,9 @@
 import type { en } from '@/translations/en';
 
 export const nb: typeof en = {
+    scanRoom: 'Skann QR-kode',
+    noCamera: 'Kameraet er utilgjengelig. Skriv inn de fem bokstavene.',
+    verifyPair: 'Viser begge telefonene samme tall?',
     local2p: 'Lokal 2P',
     online2p: 'Online 2P',
     wifiHelp:

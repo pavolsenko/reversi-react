@@ -1,6 +1,9 @@
 import type { en } from '@/translations/en';
 
 export const hi: typeof en = {
+    scanRoom: 'QR कोड स्कैन करें',
+    noCamera: 'कैमरा उपलब्ध नहीं है। पाँच अक्षर दर्ज करें।',
+    verifyPair: 'क्या दोनों फ़ोन पर एक ही संख्या दिख रही है?',
     local2p: 'स्थानीय 2P',
     online2p: 'ऑनलाइन 2P',
     wifiHelp: 'दोनों फ़ोन एक ही वाई-फ़ाई से जोड़ें। बोर्ड चुनें या होस्ट का कोड डालें।',

@@ -1,6 +1,9 @@
 import type { en } from '@/translations/en';
 
 export const bg: typeof en = {
+    scanRoom: 'Сканирай QR код',
+    noCamera: 'Камерата е недостъпна. Въведете петте букви.',
+    verifyPair: 'И двата телефона ли показват едно и също число?',
     local2p: 'Локално 2И',
     online2p: 'Онлайн 2И',
     wifiHelp:

@@ -1,6 +1,9 @@
 import type { en } from '@/translations/en';
 
 export const is: typeof en = {
+    scanRoom: 'Skanna QR-kóða',
+    noCamera: 'Myndavél óvirk. Sláðu inn stafina fimm.',
+    verifyPair: 'Sýna báðir símar sömu tölu?',
     local2p: 'Staðbundið 2P',
     online2p: 'Á netinu 2P',
     wifiHelp:

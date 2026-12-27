@@ -1,6 +1,9 @@
 import type { en } from '@/translations/en';
 
 export const it: typeof en = {
+    scanRoom: 'Scansiona codice QR',
+    noCamera: 'Fotocamera non disponibile. Inserisci le cinque lettere.',
+    verifyPair: 'I due telefoni mostrano lo stesso numero?',
     local2p: 'Locale 2G',
     online2p: 'Online 2G',
     wifiHelp:

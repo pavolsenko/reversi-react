@@ -1,5 +1,6 @@
 import { Pressable, Text, View } from 'react-native';
 
+import { FinishType, FinishTypeValue } from '@/constants/navigation';
 import { BoardGrain } from '@/components/grid/BoardGrain';
 import { boards, pieces } from '@/components/grid/finishes';
 import { materials, discDesigns, Preferences } from '@/helpers/preferences';
@@ -8,7 +9,7 @@ import { useAppearance } from '@/theme';
 import { settingsStyles } from '@/components/settings/settingsStyles';
 
 interface FinishPickerProps {
-    kind: 'material' | 'discs';
+    kind: FinishTypeValue;
     update: (change: Partial<Preferences>) => void;
 }
 
@@ -16,7 +17,7 @@ export function FinishPicker(props: FinishPickerProps) {
     const { t, colors, material, discs } = useAppearance();
 
     const styles = settingsStyles(colors);
-    const isBoard = props.kind === 'material';
+    const isBoard = props.kind === FinishType.MATERIAL;
     const title = isBoard ? t.boardMaterial : t.discDesign;
     const labels = isBoard ? t.materialNames : t.discNames;
     const options = isBoard ? materials : discDesigns;

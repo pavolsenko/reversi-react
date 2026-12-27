@@ -1,9 +1,17 @@
+import {
+    LEGACY_MULTIPLAYER_MODE,
+    BLITZ,
+    BoardName,
+    GameResult,
+} from '@/constants/game';
 import { BoardId, boardIds, puzzles } from '@/constants/boards';
 import { countFlips, getStartGame, parseLayout } from '@/helpers/board';
 import { Collection, readCollection } from '@/helpers/collection';
 import { recordMatch } from '@/helpers/statistics';
 import { applyMoveForPlayer, nextTurn, scores } from '@/helpers/game';
 import {
+    difficultyLevels,
+    GameMode,
     BLACK,
     Mode,
     modes,
@@ -15,7 +23,7 @@ import {
     WHITE,
 } from '@/interfaces/game';
 
-export const blitzTime = 60000;
+export const blitzTime: number = BLITZ.durationMs;
 
 export interface Statistics {
     wins: number;
@@ -32,19 +40,20 @@ function position(board: Board, last: Player, mode: Mode) {
 export function startGame(
     difficulty: Difficulty,
     stats: Statistics = { wins: 0, losses: 0, draws: 0 },
-    boardId: BoardId = 'classic',
-    rule: Mode | 'multiplayer' = 'standard',
+    boardId: BoardId = BoardName.CLASSIC,
+    rule: Mode | typeof LEGACY_MULTIPLAYER_MODE = GameMode.STANDARD,
     puzzle = 0,
     collection: Collection = readCollection(),
-    local = rule === 'multiplayer',
+    local = rule === LEGACY_MULTIPLAYER_MODE,
     custom?: Board,
 ) {
-    const mode: Mode = rule === 'multiplayer' ? 'standard' : rule;
+    const mode: Mode =
+        rule === LEGACY_MULTIPLAYER_MODE ? GameMode.STANDARD : rule;
 
     return {
         ...position(
             custom ??
-                (mode === 'puzzle'
+                (mode === GameMode.PUZZLE
                     ? parseLayout(puzzles[puzzle])
                     : getStartGame(boardId)),
             BLACK,
@@ -78,20 +87,26 @@ export function result(game: {
     mode: Mode;
     timedOut: Player | null;
 }) {
-    if (game.timedOut) return game.timedOut === WHITE ? 'losses' : 'wins';
+    if (game.timedOut) {
+        return game.timedOut === WHITE ? GameResult.LOSSES : GameResult.WINS;
+    }
 
     const margin =
         (game.whiteCount - game.blackCount) *
-        (game.mode === 'reverse' ? -1 : 1);
+        (game.mode === GameMode.REVERSE ? -1 : 1);
 
-    return margin === 0 ? 'draws' : margin > 0 ? 'wins' : 'losses';
+    return margin === 0
+        ? GameResult.DRAWS
+        : margin > 0
+          ? GameResult.WINS
+          : GameResult.LOSSES;
 }
 
 export function canAdvance(game: Session) {
     return (
-        game.mode === 'endurance' &&
+        game.mode === GameMode.ENDURANCE &&
         !game.turn &&
-        result(game) === 'wins' &&
+        result(game) === GameResult.WINS &&
         game.difficulty < Difficulty.HARD
     );
 }
@@ -99,8 +114,9 @@ export function canAdvance(game: Session) {
 export function rematchGame(game: Session) {
     let difficulty = game.difficulty;
 
-    if (game.mode === 'endurance')
+    if (game.mode === GameMode.ENDURANCE) {
         difficulty = canAdvance(game) ? game.difficulty + 1 : Difficulty.EASY;
+    }
 
     return startGame(
         difficulty,
@@ -115,17 +131,22 @@ export function rematchGame(game: Session) {
 }
 
 export function canResume(game: Session) {
-    if (!game.turn) return false;
+    if (!game.turn) {
+        return false;
+    }
 
     return (
         game.history.length > 0 ||
-        (game.mode === 'endurance' && game.difficulty > Difficulty.EASY) ||
-        (game.mode === 'blitz' && game.remaining.white < blitzTime)
+        (game.mode === GameMode.ENDURANCE &&
+            game.difficulty > Difficulty.EASY) ||
+        (game.mode === GameMode.BLITZ && game.remaining.white < blitzTime)
     );
 }
 
 function finishGame(game: Session): Session {
-    if (game.custom) return game;
+    if (game.custom) {
+        return game;
+    }
 
     const outcome = result(game);
     const stats = { ...game.stats, [outcome]: game.stats[outcome] + 1 };
@@ -134,7 +155,9 @@ function finishGame(game: Session): Session {
         ...game.collection,
         career: recordMatch(game, outcome),
     };
-    if (game.mode === 'puzzle') return { ...game, stats, collection };
+    if (game.mode === GameMode.PUZZLE) {
+        return { ...game, stats, collection };
+    }
 
     const boardId = game.boardId;
     const previous = collection.records[boardId] ?? {
@@ -144,11 +167,13 @@ function finishGame(game: Session): Session {
     };
     const record = { ...previous, [outcome]: previous[outcome] + 1 };
     const award =
-        outcome === 'wins' &&
+        outcome === GameResult.WINS &&
         !game.local &&
         game.medalLevel > (previous.medal ?? -1);
 
-    if (award) record.medal = game.medalLevel;
+    if (award) {
+        record.medal = game.medalLevel;
+    }
 
     return {
         ...game,
@@ -164,9 +189,12 @@ function finishGame(game: Session): Session {
 export function tick(game: Session, elapsed: number): Session {
     const player = game.turn;
 
-    if (!player || elapsed <= 0) return game;
-    if (game.mode !== 'blitz')
+    if (!player || elapsed <= 0) {
+        return game;
+    }
+    if (game.mode !== GameMode.BLITZ) {
         return { ...game, duration: game.duration + elapsed };
+    }
 
     const duration = game.duration + Math.min(elapsed, game.remaining[player]);
 
@@ -175,7 +203,9 @@ export function tick(game: Session, elapsed: number): Session {
         [player]: Math.max(0, game.remaining[player] - elapsed),
     };
 
-    if (remaining[player]) return { ...game, duration, remaining };
+    if (remaining[player]) {
+        return { ...game, duration, remaining };
+    }
 
     return finishGame({
         ...game,
@@ -193,14 +223,15 @@ export function playMove(game: Session, move: Move): Session {
     if (
         !player ||
         !game.legalMoves.some((m) => m.x === move.x && m.y === move.y)
-    )
+    ) {
         return game;
+    }
 
     const board = applyMoveForPlayer(game.board, player, move, game.mode);
     const next = position(board, player, game.mode);
     const deficit =
         (game.blackCount - game.whiteCount) *
-        (game.mode === 'reverse' ? -1 : 1);
+        (game.mode === GameMode.REVERSE ? -1 : 1);
     const flips = player === WHITE ? countFlips(game.board, board) : 0;
 
     const updated = {
@@ -209,14 +240,16 @@ export function playMove(game: Session, move: Move): Session {
         deficit: Math.max(game.deficit, deficit),
         flips: Math.max(game.flips, flips),
         history: [...game.history, move],
-        lastComputerMove: player === BLACK ? move : null,
+        lastComputerMove: player === BLACK ? move : game.lastComputerMove,
     };
 
     return next.turn ? updated : finishGame(updated);
 }
 
 export function undoTurn(game: Session) {
-    if (!game.turn || !game.history.length) return game;
+    if (!game.turn || !game.history.length) {
+        return game;
+    }
 
     let current = startGame(
         game.difficulty,
@@ -231,7 +264,9 @@ export function undoTurn(game: Session) {
     let previous = current;
 
     for (const move of game.history) {
-        if (current.turn === WHITE || game.local) previous = current;
+        if (current.turn === WHITE || game.local) {
+            previous = current;
+        }
         current = playMove(current, move);
     }
 
@@ -251,7 +286,7 @@ export function serializeGame(game: Session) {
         medalLevel: game.medalLevel,
         boardId: game.boardId,
         local: game.local,
-        mode: game.turn ? game.mode : 'standard',
+        mode: game.turn ? game.mode : GameMode.STANDARD,
         puzzle: game.puzzle,
         remaining: game.turn ? game.remaining : undefined,
         stats: game.stats,
@@ -260,7 +295,9 @@ export function serializeGame(game: Session) {
 }
 
 export function restoreGame(raw: string | null): Session {
-    if (!raw) return startGame(Difficulty.EASY);
+    if (!raw) {
+        return startGame(Difficulty.EASY);
+    }
 
     let saved;
 
@@ -276,20 +313,21 @@ export function restoreGame(raw: string | null): Session {
         [stats.wins, stats.draws, stats.losses].every(
             (n) => Number.isSafeInteger(n) && n >= 0,
         );
-    const boardId = saved?.boardId ?? 'classic';
-    const local = saved?.mode === 'multiplayer' || saved?.local === true;
+    const boardId = saved?.boardId ?? BoardName.CLASSIC;
+    const local =
+        saved?.mode === LEGACY_MULTIPLAYER_MODE || saved?.local === true;
     const mode =
-        saved?.mode === 'multiplayer'
-            ? 'standard'
-            : (saved?.mode ?? 'standard');
+        saved?.mode === LEGACY_MULTIPLAYER_MODE
+            ? GameMode.STANDARD
+            : (saved?.mode ?? GameMode.STANDARD);
     const puzzle = saved?.puzzle ?? 0;
     const collection = readCollection(saved?.collection);
     const fallback = () =>
         startGame(
             Difficulty.EASY,
             validStats ? stats : undefined,
-            'classic',
-            'standard',
+            BoardName.CLASSIC,
+            GameMode.STANDARD,
             0,
             collection,
         );
@@ -298,23 +336,22 @@ export function restoreGame(raw: string | null): Session {
         !Array.isArray(saved?.history) ||
         !boardIds.includes(boardId) ||
         !modes.includes(mode) ||
-        (local && mode === 'endurance') ||
-        (mode === 'puzzle' &&
+        (local && mode === GameMode.ENDURANCE) ||
+        (mode === GameMode.PUZZLE &&
             (!Number.isInteger(puzzle) ||
                 !puzzles[puzzle] ||
-                boardId !== 'mini')) ||
-        ![Difficulty.EASY, Difficulty.MEDIUM, Difficulty.HARD].includes(
-            saved.difficulty,
-        )
-    )
+                boardId !== BoardName.MINI)) ||
+        !difficultyLevels.includes(saved.difficulty)
+    ) {
         return fallback();
+    }
 
     const initial = startGame(
         saved.difficulty,
         validStats ? stats : undefined,
         boardId,
         mode,
-        mode === 'puzzle' ? puzzle : 0,
+        mode === GameMode.PUZZLE ? puzzle : 0,
         collection,
         local,
     );
@@ -322,12 +359,13 @@ export function restoreGame(raw: string | null): Session {
     if (
         saved.history.length >
         initial.board.flat().filter((field) => field === EMPTY).length
-    )
+    ) {
         return fallback();
+    }
 
     const remaining = saved.remaining;
     const validClock =
-        mode === 'blitz' &&
+        mode === GameMode.BLITZ &&
         remaining &&
         [remaining.white, remaining.black].every(
             (n) => Number.isSafeInteger(n) && n > 0 && n <= blitzTime,
@@ -348,11 +386,15 @@ export function restoreGame(raw: string | null): Session {
     };
 
     for (const move of saved.history) {
-        if (!move) return fallback();
+        if (!move) {
+            return fallback();
+        }
 
         const next = playMove(game, move);
 
-        if (next === game || !next.turn) return fallback();
+        if (next === game || !next.turn) {
+            return fallback();
+        }
 
         game = next;
     }

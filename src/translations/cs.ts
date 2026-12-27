@@ -1,6 +1,9 @@
 import type { en } from '@/translations/en';
 
 export const cs: typeof en = {
+    scanRoom: 'Naskenovat QR kód',
+    noCamera: 'Kamera není dostupná. Zadejte pět písmen.',
+    verifyPair: 'Zobrazují oba telefony stejné číslo?',
     local2p: 'Místní 2H',
     online2p: 'Online 2H',
     wifiHelp:

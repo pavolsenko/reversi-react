@@ -1,6 +1,9 @@
 import type { en } from '@/translations/en';
 
 export const el: typeof en = {
+    scanRoom: 'Σάρωση κωδικού QR',
+    noCamera: 'Η κάμερα δεν είναι διαθέσιμη. Εισαγάγετε τα πέντε γράμματα.',
+    verifyPair: 'Εμφανίζουν και τα δύο κινητά τον ίδιο αριθμό;',
     local2p: 'Τοπικά 2Π',
     online2p: 'Online 2Π',
     wifiHelp:

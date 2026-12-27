@@ -82,8 +82,10 @@ export const languageNames: Record<Language, string> = {
     fa: 'فارسی',
 };
 
+const rightToLeftLanguages = new Set(['ar', 'fa']);
+
 export function isRTL(language: string) {
-    return language === 'ar' || language === 'fa';
+    return rightToLeftLanguages.has(language);
 }
 
 const collator = new Intl.Collator('en', { sensitivity: 'base' });

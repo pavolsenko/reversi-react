@@ -1,10 +1,11 @@
 import { StyleSheet } from 'react-native';
 
+import { directionProperty, LayoutDirection } from '@/constants/layout';
 import { cornerRadius } from '@/theme';
 
 export const gridStyles = StyleSheet.create({
     board: {
-        direction: 'ltr',
+        [directionProperty]: LayoutDirection.LTR,
         width: '100%',
         borderRadius: cornerRadius,
         overflow: 'hidden',

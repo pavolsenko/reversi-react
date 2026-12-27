@@ -1,5 +1,6 @@
 import { createContext, useContext } from 'react';
 
+import { ThemeMode } from '@/constants/appearance';
 import type { Preferences } from '@/helpers/preferences';
 import { translations } from '@/translations';
 
@@ -31,7 +32,7 @@ export type Palette = typeof light;
 
 export const themes: Record<
     Preferences['colorTheme'],
-    Record<'light' | 'dark', Palette>
+    Record<typeof ThemeMode.LIGHT | typeof ThemeMode.DARK, Palette>
 > = {
     amber: {
         light: {
@@ -191,7 +192,7 @@ export const themes: Record<
 };
 
 export const AppearanceContext = createContext({
-    mode: 'light' as 'light' | 'dark',
+    mode: ThemeMode.LIGHT as typeof ThemeMode.LIGHT | typeof ThemeMode.DARK,
     colors: light,
     material: 'green' as Preferences['material'],
     discs: 'classic' as Preferences['discs'],

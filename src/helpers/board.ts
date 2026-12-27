@@ -1,5 +1,5 @@
 import { boards, BoardId } from '@/constants/boards';
-import { DIRECTIONS } from '@/constants/game';
+import { BOARD_SIZE, BoardName, DIRECTIONS } from '@/constants/game';
 import {
     BLACK,
     Board,
@@ -11,6 +11,12 @@ import {
     VOID,
 } from '@/interfaces/game';
 
+const firstColumnCode = 'A'.charCodeAt(0);
+
+export function squareLabel(x: number, y: number) {
+    return String.fromCharCode(firstColumnCode + x) + (y + 1);
+}
+
 export function getOpponent(player: Player): Player {
     return player === BLACK ? WHITE : BLACK;
 }
@@ -20,13 +26,14 @@ export function parseLayout(layout: readonly string[]): Board {
 
     if (
         !width ||
-        width < 4 ||
-        width > 16 ||
-        layout.length < 4 ||
-        layout.length > 16 ||
+        width < BOARD_SIZE.min ||
+        width > BOARD_SIZE.max ||
+        layout.length < BOARD_SIZE.min ||
+        layout.length > BOARD_SIZE.max ||
         layout.some((row) => row.length !== width || /[^.#WB]/.test(row))
-    )
+    ) {
         throw new Error('Invalid board layout');
+    }
 
     const fields: Record<string, Field> = {
         '.': VOID,
@@ -40,7 +47,7 @@ export function parseLayout(layout: readonly string[]): Board {
     );
 }
 
-export function getStartGame(id: BoardId = 'classic'): Board {
+export function getStartGame(id: BoardId = BoardName.CLASSIC): Board {
     return parseLayout(boards[id].layout);
 }
 
@@ -98,7 +105,9 @@ export function countFlips(before: Board, after: Board) {
 
     for (const [x, column] of before.entries()) {
         for (const [y, field] of column.entries()) {
-            if (field === BLACK && after[x][y] === WHITE) flips++;
+            if (field === BLACK && after[x][y] === WHITE) {
+                flips++;
+            }
         }
     }
 

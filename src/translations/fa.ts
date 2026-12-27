@@ -1,6 +1,9 @@
 import type { en } from '@/translations/en';
 
 export const fa: typeof en = {
+    scanRoom: 'اسکن کد QR',
+    noCamera: 'دوربین در دسترس نیست. پنج حرف را وارد کنید.',
+    verifyPair: 'آیا هر دو گوشی یک عدد را نشان می‌دهند؟',
     local2p: 'محلی دونفره',
     online2p: 'آنلاین دونفره',
     wifiHelp:

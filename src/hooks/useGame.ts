@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useState, useRef } from 'react';
 import { AppState } from 'react-native';
 
+import { MS_PER_SECOND, AppEvent, AppStatus } from '@/constants/platform';
 import { BoardId } from '@/constants/boards';
 import { toggleFavorite, visitBoard } from '@/helpers/collection';
-import { SEARCH } from '@/constants/game';
+import { BLITZ, SEARCH } from '@/constants/game';
 import { searchMoves } from '@/helpers/game';
 import {
     playMove,
@@ -13,7 +14,7 @@ import {
     undoTurn,
     tick,
 } from '@/helpers/session';
-import { BLACK, Difficulty, WHITE, Mode } from '@/interfaces/game';
+import { GameMode, BLACK, Difficulty, WHITE, Mode } from '@/interfaces/game';
 
 export function useGame(
     defaultDifficulty = Difficulty.EASY,
@@ -29,7 +30,9 @@ export function useGame(
     const timeLeft = turn ? session.remaining[turn] : 0;
 
     const updateClock = useCallback(() => {
-        if (lastTick.current === null) return;
+        if (lastTick.current === null) {
+            return;
+        }
 
         const now = performance.now();
         const elapsed = Math.floor(now - lastTick.current);
@@ -53,7 +56,9 @@ export function useGame(
     );
 
     useEffect(() => {
-        if (!active || !turn) return;
+        if (!active || !turn) {
+            return;
+        }
 
         lastTick.current = performance.now();
 
@@ -62,19 +67,27 @@ export function useGame(
             lastTick.current = null;
         }
 
-        if (mode === 'blitz') return pause;
+        if (mode === GameMode.BLITZ) {
+            return pause;
+        }
 
-        const subscription = AppState.addEventListener('change', (state) => {
-            if (state !== 'active') pause();
-            else if (lastTick.current === null)
-                lastTick.current = performance.now();
-        });
+        const subscription = AppState.addEventListener(
+            AppEvent.CHANGE,
+            (state) => {
+                if (state !== AppStatus.ACTIVE) {
+                    pause();
+                } else if (lastTick.current === null) {
+                    lastTick.current = performance.now();
+                }
+            },
+        );
 
         if (
-            AppState.currentState === 'background' ||
-            AppState.currentState === 'inactive'
-        )
+            AppState.currentState === AppStatus.BACKGROUND ||
+            AppState.currentState === AppStatus.INACTIVE
+        ) {
             lastTick.current = null;
+        }
 
         return () => {
             subscription.remove();
@@ -83,9 +96,11 @@ export function useGame(
     }, [active, mode, turn, updateClock]);
 
     useEffect(() => {
-        if (!active || mode !== 'blitz' || !turn) return;
+        if (!active || mode !== GameMode.BLITZ || !turn) {
+            return;
+        }
 
-        const interval = setInterval(updateClock, 1000);
+        const interval = setInterval(updateClock, MS_PER_SECOND);
         const deadline = setTimeout(updateClock, timeLeft);
 
         return () => {
@@ -95,15 +110,17 @@ export function useGame(
     }, [active, mode, turn, timeLeft, updateClock]);
 
     useEffect(() => {
-        if (!active || turn !== BLACK || local) return;
+        if (!active || turn !== BLACK || local) {
+            return;
+        }
 
         const delay =
-            mode === 'blitz'
-                ? Math.min(SEARCH.delay, timeLeft / 10)
+            mode === GameMode.BLITZ
+                ? Math.min(SEARCH.delay, timeLeft / BLITZ.delayDivisor)
                 : SEARCH.delay;
         const budget =
-            mode === 'blitz'
-                ? Math.min(SEARCH.budget, timeLeft / 5)
+            mode === GameMode.BLITZ
+                ? Math.min(SEARCH.budget, timeLeft / BLITZ.budgetDivisor)
                 : SEARCH.budget;
         const search = searchMoves(
             board,
@@ -111,7 +128,7 @@ export function useGame(
             difficulty,
             budget,
             legalMoves,
-            mode === 'reverse',
+            mode === GameMode.REVERSE,
             mode,
         );
 
@@ -121,10 +138,14 @@ export function useGame(
             do {
                 const result = search.next();
 
-                if (!result.done) continue;
+                if (!result.done) {
+                    continue;
+                }
 
                 const move = result.value;
-                if (!move) return;
+                if (!move) {
+                    return;
+                }
 
                 updateClock();
                 setSession((current) =>
@@ -154,12 +175,12 @@ export function useGame(
 
     function resetGame(
         boardId?: BoardId,
-        newMode: Mode = 'standard',
+        newMode: Mode = GameMode.STANDARD,
         puzzle = 0,
         multiplayer = false,
     ) {
         setSession((current) => {
-            if (!boardId)
+            if (!boardId) {
                 return startGame(
                     current.difficulty,
                     current.stats,
@@ -170,9 +191,12 @@ export function useGame(
                     current.local,
                     current.custom,
                 );
+            }
 
             const level =
-                newMode === 'endurance' ? Difficulty.EASY : defaultDifficulty;
+                newMode === GameMode.ENDURANCE
+                    ? Difficulty.EASY
+                    : defaultDifficulty;
 
             return startGame(
                 level,
@@ -180,7 +204,7 @@ export function useGame(
                 boardId,
                 newMode,
                 puzzle,
-                newMode === 'puzzle'
+                newMode === GameMode.PUZZLE
                     ? current.collection
                     : visitBoard(current.collection, boardId),
                 multiplayer,

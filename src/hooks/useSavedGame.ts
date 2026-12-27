@@ -22,7 +22,9 @@ export function useSaveGame(session: Session) {
     const previous = useRef(session);
 
     useEffect(() => {
-        if (previous.current === session) return;
+        if (previous.current === session) {
+            return;
+        }
 
         previous.current = session;
         AsyncStorage.setItem(key, serializeGame(session)).catch(() =>

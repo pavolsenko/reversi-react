@@ -9,7 +9,6 @@ interface SettingOptionProps {
     selected: boolean;
     onPress: () => void;
     swatch?: string;
-    dropdown?: boolean;
 }
 
 export function SettingOption(props: SettingOptionProps) {
@@ -17,19 +16,13 @@ export function SettingOption(props: SettingOptionProps) {
 
     const styles = settingsStyles(colors);
 
-    const active = props.selected && !props.dropdown;
-
     return (
         <Pressable
             accessibilityRole="radio"
             accessibilityState={{ checked: props.selected }}
             accessibilityLabel={props.label}
             onPress={props.onPress}
-            style={
-                props.dropdown
-                    ? [styles.row, styles.item]
-                    : [styles.option, active && styles.selected]
-            }
+            style={[styles.row, styles.item]}
         >
             {props.swatch && (
                 <View
@@ -40,14 +33,11 @@ export function SettingOption(props: SettingOptionProps) {
                 style={[
                     styles.text,
                     props.swatch ? styles.swatchLabel : undefined,
-                    active && styles.active,
                 ]}
             >
                 {props.label}
             </Text>
-            {props.dropdown && props.selected && (
-                <Text style={styles.text}>✓</Text>
-            )}
+            {props.selected && <Text style={styles.text}>✓</Text>}
         </Pressable>
     );
 }

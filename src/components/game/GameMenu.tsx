@@ -1,5 +1,6 @@
 import { View } from 'react-native';
 
+import { MenuAction } from '@/constants/navigation';
 import { MenuButton } from '@/components/navigation/MenuButton';
 import { useAppearance } from '@/theme';
 
@@ -22,16 +23,16 @@ export function GameMenu(props: GameMenuProps) {
     return (
         <View style={[styles.menu, props.compact && styles.compactMenu]}>
             <MenuButton
-                action="back"
+                action={MenuAction.BACK}
                 onPress={props.onBack}
             />
             <MenuButton
-                action="undo"
+                action={MenuAction.UNDO}
                 onPress={props.onUndo}
                 disabled={!props.canUndo}
             />
             <MenuButton
-                action="newGame"
+                action={MenuAction.NEW_GAME}
                 onPress={props.onRestart}
                 disabled={props.resetDisabled}
             />

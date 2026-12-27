@@ -1,14 +1,20 @@
 import { useState } from 'react';
 import { Text, View } from 'react-native';
 
+import { ThemeMode } from '@/constants/appearance';
+import {
+    SettingsPanel,
+    SettingsPanelValue,
+    FinishType,
+} from '@/constants/navigation';
 import { MenuScrollView } from '@/components/navigation/MenuScrollView';
 import { SettingDropdown } from '@/components/settings/SettingDropdown';
+import { difficultyLevels } from '@/interfaces/game';
 import { SettingGroup } from '@/components/settings/SettingGroup';
 import { FinishPicker } from '@/components/settings/FinishPicker';
 import { colorThemes, Preferences } from '@/helpers/preferences';
 import { languages, languageNames } from '@/translations';
 import { themes, useAppearance } from '@/theme';
-import { Difficulty } from '@/interfaces/game';
 
 import { settingsStyles } from '@/components/settings/settingsStyles';
 
@@ -19,7 +25,7 @@ interface SettingsProps {
 
 export function Settings(props: SettingsProps) {
     const { t, colors, mode } = useAppearance();
-    const [open, setOpen] = useState<'language' | 'color' | null>(null);
+    const [open, setOpen] = useState<SettingsPanelValue | null>(null);
 
     const styles = settingsStyles(colors);
 
@@ -39,28 +45,38 @@ export function Settings(props: SettingsProps) {
                 </Text>
                 <SettingDropdown
                     title={t.language}
-                    open={open === 'language'}
+                    open={open === SettingsPanel.LANGUAGE}
                     value={props.preferences.language}
-                    values={['system', ...languages] as const}
+                    values={[ThemeMode.SYSTEM, ...languages] as const}
                     labels={[
                         t.system,
                         ...languages.map((code) => languageNames[code]),
                     ]}
                     onToggle={() =>
-                        setOpen(open === 'language' ? null : 'language')
+                        setOpen(
+                            open === SettingsPanel.LANGUAGE
+                                ? null
+                                : SettingsPanel.LANGUAGE,
+                        )
                     }
                     onSelect={(language) => update({ language })}
                 />
                 <SettingGroup
                     title={t.theme}
                     value={props.preferences.theme}
-                    values={['system', 'light', 'dark']}
+                    values={[ThemeMode.SYSTEM, ThemeMode.LIGHT, ThemeMode.DARK]}
                     labels={[t.system, t.light, t.dark]}
                     onSelect={(theme) => update({ theme })}
                 />
                 <SettingDropdown
-                    open={open === 'color'}
-                    onToggle={() => setOpen(open === 'color' ? null : 'color')}
+                    open={open === SettingsPanel.COLOR}
+                    onToggle={() =>
+                        setOpen(
+                            open === SettingsPanel.COLOR
+                                ? null
+                                : SettingsPanel.COLOR,
+                        )
+                    }
                     swatches={colorThemes.map(
                         (code) => themes[code][mode].accent,
                     )}
@@ -71,11 +87,11 @@ export function Settings(props: SettingsProps) {
                     onSelect={(colorTheme) => update({ colorTheme })}
                 />
                 <FinishPicker
-                    kind="material"
+                    kind={FinishType.MATERIAL}
                     update={update}
                 />
                 <FinishPicker
-                    kind="discs"
+                    kind={FinishType.DISCS}
                     update={update}
                 />
                 <SettingGroup
@@ -88,11 +104,7 @@ export function Settings(props: SettingsProps) {
                 <SettingGroup
                     title={t.defaultDifficulty}
                     value={props.preferences.difficulty}
-                    values={[
-                        Difficulty.EASY,
-                        Difficulty.MEDIUM,
-                        Difficulty.HARD,
-                    ]}
+                    values={difficultyLevels}
                     labels={t.levels}
                     onSelect={(difficulty) => update({ difficulty })}
                 />

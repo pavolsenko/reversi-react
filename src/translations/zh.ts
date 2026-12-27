@@ -1,6 +1,9 @@
 import type { en } from '@/translations/en';
 
 export const zh: typeof en = {
+    scanRoom: '扫描二维码',
+    noCamera: '相机不可用，请输入五个字母。',
+    verifyPair: '两台手机显示的数字相同吗？',
     local2p: '本地双人',
     online2p: '在线双人',
     wifiHelp: '两台手机连接同一 Wi-Fi，选择棋盘创建房间或输入房主的房间码。',

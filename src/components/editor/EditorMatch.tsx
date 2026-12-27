@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { BackHandler } from 'react-native';
 
+import { AppEvent } from '@/constants/platform';
 import { Game } from '@/components/game/Game';
 import { Preferences } from '@/helpers/preferences';
 import { Session } from '@/helpers/session';
@@ -18,7 +19,7 @@ export function EditorMatch(props: EditorMatchProps) {
 
     useEffect(() => {
         const listener = BackHandler.addEventListener(
-            'hardwareBackPress',
+            AppEvent.HARDWARE_BACK_PRESS,
             () => {
                 back();
                 return true;

@@ -4,7 +4,7 @@ import { StyleSheet } from 'react-native';
 import { Grid } from '@/components/grid/Grid';
 import { getStartGame } from '@/helpers/board';
 import { GridCell } from '@/components/grid/GridCell';
-import { EMPTY, VOID } from '@/interfaces/game';
+import { GameMode, EMPTY, VOID } from '@/interfaces/game';
 
 it('reserves the same border width for a transparent gap as for a playable square', async () => {
     const onMove = jest.fn();
@@ -44,7 +44,7 @@ it('reserves the same border width for a transparent gap as for a playable squar
     });
 });
 
-it.each(['territory', 'domination'] as const)(
+it.each([GameMode.TERRITORY, GameMode.DOMINATION] as const)(
     'shows only the central scoring marks for %s',
     async (mode) => {
         await render(
@@ -60,13 +60,13 @@ it.each(['territory', 'domination'] as const)(
 
         expect(screen.queryByText('1')).toBeNull();
         expect(screen.queryAllByText('2')).toHaveLength(
-            mode === 'territory' ? 24 : 0,
+            mode === GameMode.TERRITORY ? 24 : 0,
         );
         expect(screen.queryAllByText('5')).toHaveLength(
-            mode === 'territory' ? 4 : 0,
+            mode === GameMode.TERRITORY ? 4 : 0,
         );
 
-        if (mode === 'domination') {
+        if (mode === GameMode.DOMINATION) {
             const targets = screen.getAllByLabelText(/\+1$/);
 
             expect(targets).toHaveLength(4);
@@ -75,8 +75,9 @@ it.each(['territory', 'domination'] as const)(
             });
 
             expect(circles).toHaveLength(2);
-            for (const circle of circles)
+            for (const circle of circles) {
                 expect(circle.props).toMatchObject({ cx: 50, cy: 50 });
+            }
         }
     },
 );

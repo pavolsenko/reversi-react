@@ -2,8 +2,11 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useCallback, useEffect, useState, useRef } from 'react';
 import { AppState } from 'react-native';
 
+import { AppEvent } from '@/constants/platform';
 import { dailyCode } from '@/helpers/daily';
 import { serializeGame, Session } from '@/helpers/session';
+
+const refreshIntervalMs = 30000;
 
 const key = 'reversi.daily';
 
@@ -23,8 +26,9 @@ export function useDaily() {
             .then((raw) => {
                 const data = JSON.parse(raw ?? '{}');
 
-                if (data && typeof data === 'object' && !Array.isArray(data))
+                if (data && typeof data === 'object' && !Array.isArray(data)) {
                     latest.current = data;
+                }
                 setProgress(latest.current);
             })
             .catch(() => setProgress({}));
@@ -35,8 +39,11 @@ export function useDaily() {
             setCode(today());
         }
 
-        const subscription = AppState.addEventListener('change', refresh);
-        const timer = setInterval(refresh, 30000);
+        const subscription = AppState.addEventListener(
+            AppEvent.CHANGE,
+            refresh,
+        );
+        const timer = setInterval(refresh, refreshIntervalMs);
 
         return () => {
             subscription.remove();

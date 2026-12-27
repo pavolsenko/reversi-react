@@ -1,3 +1,4 @@
+import { Symmetry, BoardName } from '@/constants/game';
 import {
     decode,
     encode,
@@ -7,12 +8,21 @@ import {
     resize,
 } from '@/helpers/editor';
 import { playMove, rematchGame, startGame, undoTurn } from '@/helpers/session';
-import { Difficulty, VOID, EMPTY } from '@/interfaces/game';
+import { GameMode, Difficulty, VOID, EMPTY } from '@/interfaces/game';
+
+it('preserves the saved board format and rejects nonzero padding', () => {
+    const board = paint(resize(4, 4), 0, 0, VOID, Symmetry.OFF);
+    const savedCode = 'EEBgDLAA';
+
+    expect(encode(board)).toBe(savedCode);
+    expect(decode(savedCode)).toEqual(board);
+    expect(decode('EEBgDLAE')).toBeNull();
+});
 
 it('mirrors across each axis and preserves column order in codes', () => {
     const board = resize(6, 9);
-    expect(paint(board, 0, 1, VOID, 'horizontal')[0][7]).toBe(VOID);
-    const edited = paint(board, 0, 1, VOID, 'vertical');
+    expect(paint(board, 0, 1, VOID, Symmetry.HORIZONTAL)[0][7]).toBe(VOID);
+    const edited = paint(board, 0, 1, VOID, Symmetry.VERTICAL);
     expect(edited[5][1]).toBe(VOID);
     expect(board[0][1]).toBe(EMPTY);
     expect(decode(encode(edited))).toEqual(edited);
@@ -23,7 +33,7 @@ it('mirrors across each axis and preserves column order in codes', () => {
 it('generates playable positions at all sizes', () => {
     for (let w = 4; w <= 16; w++) {
         for (let h = 4; h <= 16; h++) {
-            const board = generate(w, h, 'rotation');
+            const board = generate(w, h, Symmetry.ROTATION);
             expect(board.flat()).toContain(VOID);
             expect(opening(board).valid).toBe(true);
             expect(decode(encode(board))).toEqual(board);
@@ -36,8 +46,8 @@ it('keeps test matches isolated through undo, completion and rematch', () => {
     const initial = startGame(
         Difficulty.EASY,
         undefined,
-        'classic',
-        'standard',
+        BoardName.CLASSIC,
+        GameMode.STANDARD,
         0,
         undefined,
         true,
@@ -45,7 +55,9 @@ it('keeps test matches isolated through undo, completion and rematch', () => {
     );
     let game = playMove(initial, initial.legalMoves[0]);
     expect(undoTurn(game).board).toEqual(board);
-    while (game.turn) game = playMove(game, game.legalMoves[0]);
+    while (game.turn) {
+        game = playMove(game, game.legalMoves[0]);
+    }
     expect(game.collection).toEqual(initial.collection);
     expect(game.stats).toEqual(initial.stats);
     expect(rematchGame(game).board).toEqual(board);

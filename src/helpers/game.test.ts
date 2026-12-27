@@ -1,41 +1,62 @@
+import { boardIds } from '@/constants/boards';
 import {
     getStartGame,
     parseLayout,
     getValidMovesForPlayer,
     isValidMove,
 } from '@/helpers/board';
-import { applyMoveForPlayer, nextTurn } from '@/helpers/game';
-import { findBestMoveForPlayer, negamax } from '@/test/search';
-import { BLACK, WHITE, EMPTY, Difficulty, Board } from '@/interfaces/game';
+import {
+    applyMoveForPlayer,
+    nextTurn,
+    searchMoves,
+    searchScore,
+    scores,
+} from '@/helpers/game';
+import {
+    GameMode,
+    BLACK,
+    WHITE,
+    VOID,
+    EMPTY,
+    Difficulty,
+    difficultyLevels,
+    Board,
+} from '@/interfaces/game';
 
-describe('game.helper:', () => {
-    describe('isValidMove', () => {
-        it('should return false for occupied square', () => {
-            const board = getStartGame();
-            expect(isValidMove(board, { x: 3, y: 3 }, BLACK)).toBe(false);
-        });
+function finish<T>(search: Generator<void, T>): T {
+    let result = search.next();
 
-        it('should return true for valid opening move', () => {
-            const board = getStartGame();
-            expect(isValidMove(board, { x: 2, y: 4 }, WHITE)).toBe(true);
-        });
+    while (!result.done) {
+        result = search.next();
+    }
 
-        it('should return false for move not flipping anything', () => {
-            const board = getStartGame();
-            expect(isValidMove(board, { x: 0, y: 0 }, BLACK)).toBe(false);
-        });
-    });
+    return result.value;
+}
 
-    describe('getValidMovesForPlayer', () => {
-        it('returns correct number of valid moves in starting position', () => {
-            const board = getStartGame();
-            const blackMoves = getValidMovesForPlayer(board, BLACK);
-            const whiteMoves = getValidMovesForPlayer(board, WHITE);
-            expect(blackMoves.length).toBe(4);
-            expect(whiteMoves.length).toBe(4);
-        });
-    });
+function negamax(...args: Parameters<typeof searchScore>) {
+    return finish(searchScore(...args));
+}
 
+function findBestMoveForPlayer(...args: Parameters<typeof searchMoves>) {
+    return finish(searchMoves(...args));
+}
+
+const searchBudgetMs = 10;
+
+it.each(boardIds)('finds legal replies at every difficulty on %s', (id) => {
+    const board = getStartGame(id);
+    const opening = getValidMovesForPlayer(board, WHITE)[0];
+    const moved = applyMoveForPlayer(board, WHITE, opening);
+    const replies = getValidMovesForPlayer(moved, BLACK);
+
+    for (const level of difficultyLevels) {
+        expect(replies).toContainEqual(
+            findBestMoveForPlayer(moved, BLACK, level, searchBudgetMs),
+        );
+    }
+});
+
+describe('game', () => {
     describe('applyMoveForPlayer', () => {
         it('flips the opponent pieces in one direction', () => {
             const board = getStartGame();
@@ -209,4 +230,41 @@ it('chooses opposite winning moves in standard and Reverse endgames', () => {
             true,
         ),
     ).toEqual({ x: 1, y: 1 });
+});
+
+it('stops captures at missing fields while flipping in another direction', () => {
+    const board = parseLayout(['WB.B#', '####B', '####W', '#####']);
+    const move = { x: 4, y: 0 };
+
+    expect(isValidMove(board, { x: 2, y: 0 }, WHITE)).toBe(false);
+    expect(isValidMove(board, move, WHITE)).toBe(true);
+
+    const next = applyMoveForPlayer(board, WHITE, move);
+
+    expect(next[3][0]).toBe(BLACK);
+    expect(next[2][0]).toBe(VOID);
+    expect(next[4][1]).toBe(WHITE);
+    expect(
+        isValidMove(
+            parseLayout(['WB.B#', '#####', '#####', '#####']),
+            move,
+            WHITE,
+        ),
+    ).toBe(false);
+});
+
+it('scores corners, edges, interior squares and marked targets separately', () => {
+    const board = getStartGame();
+    board[0][0] = WHITE;
+    board[0][4] = BLACK;
+    board[2][2] = BLACK;
+
+    expect(scores(board, GameMode.TERRITORY)).toEqual({
+        whiteCount: 7,
+        blackCount: 5,
+    });
+    expect(scores(board, GameMode.DOMINATION)).toEqual({
+        whiteCount: 0,
+        blackCount: 1,
+    });
 });

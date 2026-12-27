@@ -1,11 +1,15 @@
+import { BoardFilterType, BoardFilterTypeValue } from '@/constants/game';
 import { BoardId, boardIds, collections } from '@/constants/boards';
 import { randomIndex } from '@/helpers/board';
 import { Career, readCareer } from '@/helpers/statistics';
 import type { Statistics } from '@/helpers/session';
-import { Difficulty } from '@/interfaces/game';
+import { difficultyLevels, Difficulty } from '@/interfaces/game';
 
-export type BoardFilter =
-    'all' | 'favorites' | 'recent' | keyof typeof collections;
+const recentLimit = 8;
+
+const unplayedChance = 0.5;
+
+export type BoardFilter = BoardFilterTypeValue | keyof typeof collections;
 
 export interface Collection {
     career: Career;
@@ -31,25 +35,21 @@ export function readCollection(raw?: Partial<Collection> | null): Collection {
             ![record.wins, record.losses, record.draws].every(
                 (n) => Number.isSafeInteger(n) && n >= 0,
             )
-        )
+        ) {
             continue;
+        }
 
         const { wins, losses, draws, medal } = record;
         records[id] = { wins, losses, draws };
-        if (
-            wins &&
-            medal !== undefined &&
-            [Difficulty.EASY, Difficulty.MEDIUM, Difficulty.HARD].includes(
-                medal,
-            )
-        )
+        if (wins && medal !== undefined && difficultyLevels.includes(medal)) {
             records[id].medal = medal;
+        }
     }
 
     return {
         career: readCareer(raw?.career),
         favorites: ids(raw?.favorites),
-        recent: ids(raw?.recent).slice(0, 8),
+        recent: ids(raw?.recent).slice(0, recentLimit),
         records,
     };
 }
@@ -57,11 +57,15 @@ export function readCollection(raw?: Partial<Collection> | null): Collection {
 export function visibleBoards(collection: Collection, filter: BoardFilter) {
     const { favorites, recent } = collection;
 
-    if (filter === 'recent') return recent;
-    if (filter === 'favorites') return favorites;
+    if (filter === BoardFilterType.RECENT) {
+        return recent;
+    }
+    if (filter === BoardFilterType.FAVORITES) {
+        return favorites;
+    }
 
     const ids: readonly BoardId[] =
-        filter === 'all' ? boardIds : collections[filter];
+        filter === BoardFilterType.ALL ? boardIds : collections[filter];
 
     return [...ids].sort(
         (a, b) => Number(favorites.includes(b)) - Number(favorites.includes(a)),
@@ -87,7 +91,7 @@ export function visitBoard(collection: Collection, id: BoardId): Collection {
         ...collection,
         recent: [id, ...collection.recent.filter((item) => item !== id)].slice(
             0,
-            8,
+            recentLimit,
         ),
     };
 }
@@ -97,7 +101,10 @@ export function randomBoard(collection: Collection) {
     const unplayed = candidates.filter(
         (id) => !collection.records[id] && !collection.recent.includes(id),
     );
-    const pool = unplayed.length && Math.random() < 0.5 ? unplayed : candidates;
+    const pool =
+        unplayed.length && Math.random() < unplayedChance
+            ? unplayed
+            : candidates;
 
     return pool[randomIndex(pool)];
 }

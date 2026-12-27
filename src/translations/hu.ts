@@ -1,6 +1,9 @@
 import type { en } from '@/translations/en';
 
 export const hu: typeof en = {
+    scanRoom: 'QR-kód beolvasása',
+    noCamera: 'A kamera nem elérhető. Írd be a öt betűt.',
+    verifyPair: 'Mindkét telefonon ugyanaz a szám látható?',
     local2p: 'Helyi 2F',
     online2p: 'Online 2F',
     wifiHelp:

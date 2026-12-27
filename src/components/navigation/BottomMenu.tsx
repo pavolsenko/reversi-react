@@ -1,5 +1,6 @@
 import { Pressable, View } from 'react-native';
 
+import { Screen } from '@/constants/navigation';
 import { PlayIcon } from '@/components/icons/PlayIcon';
 import { CalendarIcon } from '@/components/icons/CalendarIcon';
 import { HomeIcon } from '@/components/icons/HomeIcon';
@@ -28,11 +29,11 @@ interface BottomMenuProps {
 }
 
 const items = [
-    'home',
-    'dailyChallenges',
-    'play',
-    'profile',
-    'settings',
+    Screen.HOME,
+    Screen.DAILY_CHALLENGES,
+    Screen.PLAY,
+    Screen.PROFILE,
+    Screen.SETTINGS,
 ] as const;
 
 export function BottomMenu(props: BottomMenuProps) {
@@ -41,7 +42,7 @@ export function BottomMenu(props: BottomMenuProps) {
     const styles = bottomMenuStyles(colors);
 
     function renderItem(item: (typeof items)[number]) {
-        if (item === 'play') {
+        if (item === Screen.PLAY) {
             const label = t.play;
 
             return (

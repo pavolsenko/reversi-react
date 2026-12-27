@@ -5,8 +5,9 @@ import {
     within,
 } from '@testing-library/react-native';
 
+import { BoardName } from '@/constants/game';
 import { startGame, playMove, Session } from '@/helpers/session';
-import { Difficulty } from '@/interfaces/game';
+import { GameMode, Difficulty } from '@/interfaces/game';
 import { useGame } from '@/hooks/useGame';
 import { Game } from '@/components/game/Game';
 import { GameDialog } from '@/components/game/GameDialog';
@@ -98,7 +99,9 @@ it.each([
 it('starts immediately after a completed game without confirming', async () => {
     let session = startGame(Difficulty.EASY);
 
-    while (session.turn) session = playMove(session, session.legalMoves[0]);
+    while (session.turn) {
+        session = playMove(session, session.legalMoves[0]);
+    }
 
     await render(<TestGame initial={session} />);
     await fireEvent.press(
@@ -111,9 +114,16 @@ it('starts immediately after a completed game without confirming', async () => {
 });
 
 it('keeps the status line in the layout when viewing a finished board', async () => {
-    let session = startGame(Difficulty.EASY, undefined, 'classic', 'reverse');
+    let session = startGame(
+        Difficulty.EASY,
+        undefined,
+        BoardName.CLASSIC,
+        GameMode.REVERSE,
+    );
 
-    while (session.turn) session = playMove(session, session.legalMoves[0]);
+    while (session.turn) {
+        session = playMove(session, session.legalMoves[0]);
+    }
 
     await render(<TestGame initial={session} />);
     await fireEvent.press(screen.getByText('View board'));

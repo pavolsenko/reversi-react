@@ -76,19 +76,6 @@ export const settingsStyles = themedStyles((colors) =>
             fontFamily: fonts.bold,
             color: colors.text,
         },
-        options: {
-            flexDirection: 'row',
-            backgroundColor: colors.track,
-            padding: 4,
-            borderRadius: cornerRadius,
-        },
-        option: {
-            flex: 1,
-            paddingVertical: 14,
-            alignItems: 'center',
-            justifyContent: 'center',
-            borderRadius: cornerRadius,
-        },
         selected: { backgroundColor: colors.accent },
         text: {
             fontSize: 16,

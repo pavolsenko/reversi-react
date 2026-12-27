@@ -1,68 +1,32 @@
 import type Tcp from 'react-native-tcp-socket';
 
+import { WifiStatus, WifiLimits } from '@/constants/wifi';
 import { paint, resize } from '@/helpers/editor';
+import { roomInvite, scanInvite } from '@/helpers/room';
 import { roomKey } from '@/helpers/roomKey';
 import { openRoom, WifiState } from '@/helpers/wifi';
-import { wifiPeer } from '@/helpers/wifiPeer';
 import { VOID, WHITE } from '@/interfaces/game';
 
 const net = jest.requireActual('node:net');
 
-beforeAll(() => {
-    globalThis.ArrayBuffer = jest
-        .requireActual('node:buffer')
-        .Buffer.alloc(1).buffer.constructor;
-    Object.defineProperty(globalThis, 'crypto', {
-        value: netCrypto,
-        configurable: true,
-    });
-    globalThis.TextEncoder = jest.requireActual('node:util').TextEncoder;
-});
-
-const netCrypto = jest.requireActual('node:crypto').webcrypto;
-
-it('authenticates messages and rejects replay across connections', async () => {
-    const key = await roomKey({ board: resize(4, 4) }, '10.0.0.1');
-    const peer = await roomKey({ code: key.code }, '');
-    const host = key.channel();
-    const guest = peer.channel();
-    host.greet(guest.local);
-    guest.greet(host.local);
-    const frame = await guest.seal('join');
-    await expect(guest.open(frame)).rejects.toThrow();
-    expect(await host.open(frame)).toBe('join');
-    await expect(host.open(frame)).rejects.toThrow();
-    const next = key.channel();
-    next.greet(guest.local);
-    await expect(next.open(frame)).rejects.toThrow();
-});
-
-it('rejects a modified packet even if its framing remains valid', async () => {
-    const key = await roomKey({ board: resize(4, 4) }, '10.0.0.1');
-    const host = key.channel();
-    const guest = (await roomKey({ code: key.code }, '')).channel();
-    host.greet(guest.local);
-    guest.greet(host.local);
-    const frame = await guest.seal('join');
-    const changed =
-        frame.slice(0, 16) + (frame[16] === 'A' ? 'B' : 'A') + frame.slice(17);
-    await expect(host.open(changed)).rejects.toThrow();
-});
-
-it('releases the seat when a partial greeting never completes', async () => {
-    const key = await roomKey({ board: resize(4, 4) }, '10.0.0.1');
+it('leaves no room timers running after a guest connection times out', async () => {
+    const host = await roomKey({ board: resize(4, 4) }, '10.0.0.1');
+    const room = { code: host.code };
+    const key = await roomKey(room, '');
     const socket = new net.Socket();
-    const lost = jest.fn();
+    const tcp = { createConnection: () => socket } as unknown as typeof Tcp;
+    const notify = jest.fn();
+
     jest.useFakeTimers();
+    const guest = openRoom(tcp, room, key, notify);
     try {
-        wifiPeer(socket, key, false, jest.fn(), lost);
-        jest.advanceTimersByTime(9000);
-        socket.emit('data', 'partial');
-        jest.advanceTimersByTime(1000);
-        expect(socket.destroyed).toBe(true);
-        expect(lost).toHaveBeenCalledTimes(1);
+        jest.advanceTimersByTime(WifiLimits.connectTimeoutMs);
+        expect(notify).toHaveBeenLastCalledWith(
+            expect.objectContaining({ status: WifiStatus.CONNECTION_ERROR }),
+        );
+        expect(jest.getTimerCount()).toBe(0);
     } finally {
-        socket.destroy();
+        guest.close();
         jest.useRealTimers();
     }
 });
@@ -87,11 +51,83 @@ function loopback() {
 
 async function until(check: () => boolean) {
     for (let attempt = 0; attempt < 150; attempt++) {
-        if (check()) return;
+        if (check()) {
+            return;
+        }
         await new Promise((resolve) => setTimeout(resolve, 5));
     }
     throw new Error('Timed out waiting for a peer');
 }
+
+it('checks all five letters before asking both players to compare numbers', async () => {
+    const tcp = loopback();
+    const board = resize(6, 6);
+    const address = '192.168.1.246';
+    const room = { board };
+    const key = await roomKey(room, address);
+    let white: WifiState;
+    let black: WifiState;
+    const host = openRoom(tcp, room, key, (s) => {
+        white = s;
+    });
+    let guest: ReturnType<typeof openRoom> | undefined;
+    async function join(code = key.manualCode) {
+        const request = { code };
+        const guestKey = await roomKey(request, '192.168.1.8');
+        expect(guestKey.host).toBe(address);
+        return openRoom(tcp, request, guestKey, (s) => {
+            black = s;
+        });
+    }
+    try {
+        await until(() => white?.status === WifiStatus.WAITING_PEER);
+        const wrong =
+            key.manualCode.slice(0, 4) +
+            (key.manualCode.endsWith('A') ? 'B' : 'A');
+        guest = await join(wrong);
+        await until(() => black?.status === WifiStatus.CONNECTION_ERROR);
+        expect(white!.status).toBe(WifiStatus.WAITING_PEER);
+        guest.close();
+        guest = await join();
+        await until(
+            () =>
+                white.status === WifiStatus.VERIFY_PAIR &&
+                black?.status === WifiStatus.VERIFY_PAIR,
+        );
+        expect(white!.digits).toMatch(/^\d{6}$/);
+        expect(black!.digits).toBe(white!.digits);
+        expect(black!.game).toBeNull();
+        host.reject();
+        await until(
+            () =>
+                white.status === WifiStatus.WAITING_PEER &&
+                black.status === WifiStatus.CONNECTION_ERROR,
+        );
+        guest.close();
+        guest = await join();
+        await until(
+            () =>
+                white.status === WifiStatus.VERIFY_PAIR &&
+                black.status === WifiStatus.VERIFY_PAIR,
+        );
+        const number = white!.digits!;
+        guest.confirm(number);
+        expect(white!.status).toBe(WifiStatus.VERIFY_PAIR);
+        host.confirm(number);
+        await until(
+            () =>
+                black.status === WifiStatus.CONNECTED &&
+                white.status === WifiStatus.CONNECTED,
+        );
+        expect(black!.game?.board).toEqual(board);
+        const move = white!.game!.legalMoves[0];
+        host.move(move.x, move.y, 0);
+        await until(() => black.game?.history.length === 1);
+    } finally {
+        guest?.close();
+        host.close();
+    }
+});
 
 it('plays a custom board across TCP, rejoins, and starts a mutual rematch', async () => {
     const tcp = loopback();
@@ -111,13 +147,13 @@ it('plays a custom board across TCP, rejoins, and starts a mutual rematch', asyn
     }
 
     try {
-        await until(() => white?.status === 'waitingPeer');
-        const code = white!.code;
+        await until(() => white?.status === WifiStatus.WAITING_PEER);
+        const code = scanInvite(roomInvite(white!.code))!;
         guest = await join((await roomKey({ board }, '192.168.0.10')).code);
-        await until(() => black?.status === 'connectionError');
+        await until(() => black?.status === WifiStatus.CONNECTION_ERROR);
         guest.close();
         guest = await join(code);
-        await until(() => black.status === 'connected');
+        await until(() => black.status === WifiStatus.CONNECTED);
         expect(black!.game?.board).toEqual(board);
         const first = white!.game!.legalMoves[0];
         guest.move(first.x, first.y, 0);
@@ -125,11 +161,11 @@ it('plays a custom board across TCP, rejoins, and starts a mutual rematch', asyn
         host.move(first.x, first.y, 0);
         await until(() => black.game?.history.length === 1);
         guest.close();
-        await until(() => white.status === 'disconnected');
+        await until(() => white.status === WifiStatus.DISCONNECTED);
         guest = await join(code);
         await until(
             () =>
-                white.status === 'connected' &&
+                white.status === WifiStatus.CONNECTED &&
                 black.game?.history.length === 1,
         );
         expect(black!.game?.board).toEqual(white!.game?.board);

@@ -21,10 +21,12 @@ export function BoardPreview(props: BoardPreviewProps) {
         for (let y = 0; y < height; y++) {
             const field = props.board[x][y];
 
-            if (field === VOID) continue;
+            if (field === VOID) {
+                continue;
+            }
 
             path += 'M' + x * 10 + ' ' + y * 10 + 'h9v9h-9Z';
-            if (field === WHITE || field === BLACK)
+            if (field === WHITE || field === BLACK) {
                 circles.push(
                     <Circle
                         key={x + '-' + y}
@@ -34,6 +36,7 @@ export function BoardPreview(props: BoardPreviewProps) {
                         fill={pieces[discs][field].backgroundColor}
                     />,
                 );
+            }
         }
     }
 

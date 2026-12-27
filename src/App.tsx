@@ -4,6 +4,7 @@ import { useColorScheme } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 
+import { ThemeMode } from '@/constants/appearance';
 import { Screens } from '@/components/Screens';
 import { deviceLanguage } from '@/helpers/preferences';
 import { useSavedGame } from '@/hooks/useSavedGame';
@@ -26,15 +27,15 @@ export default function App() {
     }
 
     const language =
-        preferences.language === 'system'
+        preferences.language === ThemeMode.SYSTEM
             ? deviceLanguage(locales)
             : preferences.language;
 
     const mode =
-        preferences.theme === 'system'
-            ? system === 'dark'
-                ? 'dark'
-                : 'light'
+        preferences.theme === ThemeMode.SYSTEM
+            ? system === ThemeMode.DARK
+                ? ThemeMode.DARK
+                : ThemeMode.LIGHT
             : preferences.theme;
 
     const colors = themes[preferences.colorTheme][mode];

@@ -2,14 +2,9 @@ import { Text, View } from 'react-native';
 
 import { ResultsChart } from '@/components/profile/ResultsChart';
 import { RecentGames } from '@/components/profile/RecentGames';
-import {
-    Career,
-    computerResults,
-    formatDuration,
-    levels,
-} from '@/helpers/statistics';
+import { Career, computerResults, formatDuration } from '@/helpers/statistics';
 import { Statistics } from '@/helpers/session';
-import { modes } from '@/interfaces/game';
+import { difficultyLevels, modes } from '@/interfaces/game';
 import { useAppearance } from '@/theme';
 
 import { profileStyles } from '@/components/profile/profileStyles';
@@ -74,7 +69,7 @@ export function CareerStats(props: CareerStatsProps) {
             />
             <ResultsChart
                 title={t.difficulty}
-                rows={levels.map((level) => ({
+                rows={difficultyLevels.map((level) => ({
                     label: t.levels[level],
                     stats: career.byLevel[level],
                 }))}

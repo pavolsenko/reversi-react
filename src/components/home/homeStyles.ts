@@ -1,5 +1,6 @@
 import { StyleSheet } from 'react-native';
 
+import { directionProperty, LayoutDirection } from '@/constants/layout';
 import { fonts } from '@/fonts';
 import { cornerRadius, themedStyles } from '@/theme';
 
@@ -22,7 +23,7 @@ export const homeStyles = themedStyles((colors) =>
         side: { flex: 1, maxWidth: 340, maxHeight: '100%' },
         tight: { gap: 6 },
         button: {
-            direction: 'ltr',
+            [directionProperty]: LayoutDirection.LTR,
             flexDirection: 'row',
             alignItems: 'center',
             paddingHorizontal: 22,

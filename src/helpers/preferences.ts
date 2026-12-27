@@ -1,5 +1,10 @@
+import { ThemeMode, ThemeModeValue } from '@/constants/appearance';
 import { Language, languages } from '@/translations';
-import { Difficulty } from '@/interfaces/game';
+import { difficultyLevels, Difficulty } from '@/interfaces/game';
+
+const norwegian = 'no';
+
+const norwegianBokmal = 'nb';
 
 export const colorThemes = [
     'forest',
@@ -38,8 +43,8 @@ export interface Preferences {
     material: (typeof materials)[number];
     discs: (typeof discDesigns)[number];
     reducedMotion: boolean;
-    language: Language | 'system';
-    theme: 'system' | 'light' | 'dark';
+    language: Language | typeof ThemeMode.SYSTEM;
+    theme: ThemeModeValue;
     difficulty: Difficulty;
     showMoves: boolean;
     showLastMove: boolean;
@@ -57,18 +62,15 @@ export function readPreferences(raw: string | null): Preferences {
         discs: discDesigns.find((value) => value === saved?.discs) ?? 'classic',
         reducedMotion: saved?.reducedMotion === true,
         language:
-            languages.find((code) => code === saved?.language) ?? 'system',
+            languages.find((code) => code === saved?.language) ??
+            ThemeMode.SYSTEM,
         theme:
-            saved?.theme === 'light' || saved?.theme === 'dark'
+            saved?.theme === ThemeMode.LIGHT || saved?.theme === ThemeMode.DARK
                 ? saved.theme
-                : 'system',
+                : ThemeMode.SYSTEM,
         showMoves: saved?.showMoves !== false,
         showLastMove: saved?.showLastMove !== false,
-        difficulty: [
-            Difficulty.EASY,
-            Difficulty.MEDIUM,
-            Difficulty.HARD,
-        ].includes(saved?.difficulty)
+        difficulty: difficultyLevels.includes(saved?.difficulty)
             ? saved.difficulty
             : Difficulty.EASY,
     };
@@ -78,9 +80,14 @@ export function deviceLanguage(
     locales: readonly { languageCode: string | null }[],
 ): Language {
     for (const locale of locales) {
-        const code = locale.languageCode === 'no' ? 'nb' : locale.languageCode;
+        const code =
+            locale.languageCode === norwegian
+                ? norwegianBokmal
+                : locale.languageCode;
         const match = languages.find((language) => language === code);
-        if (match) return match;
+        if (match) {
+            return match;
+        }
     }
 
     return 'en';

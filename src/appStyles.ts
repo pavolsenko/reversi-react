@@ -1,5 +1,6 @@
 import { StyleSheet } from 'react-native';
 
+import { directionProperty, LayoutDirection } from '@/constants/layout';
 import { themedStyles } from '@/theme';
 
 export const appStyles = themedStyles((colors) =>
@@ -8,9 +9,9 @@ export const appStyles = themedStyles((colors) =>
         screen: {
             flex: 1,
             backgroundColor: colors.background,
-            direction: 'ltr',
+            [directionProperty]: LayoutDirection.LTR,
         },
-        rtl: { direction: 'rtl' },
+        rtl: { [directionProperty]: LayoutDirection.RTL },
     }),
 );
 

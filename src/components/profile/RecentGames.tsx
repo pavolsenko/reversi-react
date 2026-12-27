@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Text, View, Pressable } from 'react-native';
 
+import { GameMode } from '@/interfaces/game';
 import { ChevronIcon } from '@/components/icons/ChevronIcon';
 import { Career, formatDuration } from '@/helpers/statistics';
 import { useAppearance } from '@/theme';
@@ -18,7 +19,9 @@ export function RecentGames(props: RecentGamesProps) {
     const styles = profileStyles(colors);
     const results = { wins: t.whiteWon, losses: t.blackWon, draws: t.draw };
 
-    if (!props.games.length) return null;
+    if (!props.games.length) {
+        return null;
+    }
 
     return (
         <View style={[styles.row, styles.medalCard]}>
@@ -39,9 +42,11 @@ export function RecentGames(props: RecentGamesProps) {
             {expanded &&
                 props.games.map((game, index) => {
                     const label = [
-                        game.mode === 'puzzle' ? t.puzzle : t[game.boardId],
-                        game.mode !== 'standard' &&
-                            game.mode !== 'puzzle' &&
+                        game.mode === GameMode.PUZZLE
+                            ? t.puzzle
+                            : t[game.boardId],
+                        game.mode !== GameMode.STANDARD &&
+                            game.mode !== GameMode.PUZZLE &&
                             t[game.mode],
                         game.local
                             ? t.multiplayer

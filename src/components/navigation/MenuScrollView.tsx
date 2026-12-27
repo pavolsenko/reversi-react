@@ -75,11 +75,12 @@ export function MenuScrollView(props: MenuScrollViewProps) {
             restored.current = true;
             const offset = props.scroll?.read() ?? 0;
 
-            if (offset)
+            if (offset) {
                 viewport.current?.scrollTo({
                     y: offset,
                     animated: false,
                 });
+            }
         }
         measure({ content });
     }

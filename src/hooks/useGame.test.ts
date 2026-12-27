@@ -1,7 +1,8 @@
 import { act, renderHook, waitFor } from '@testing-library/react-native';
 
+import { BoardName } from '@/constants/game';
 import { playMove, startGame } from '@/helpers/session';
-import { BLACK, WHITE, Difficulty } from '@/interfaces/game';
+import { GameMode, BLACK, WHITE, Difficulty } from '@/interfaces/game';
 import { useGame } from '@/hooks/useGame';
 
 it.each([Difficulty.EASY, Difficulty.MEDIUM, Difficulty.HARD])(
@@ -69,8 +70,12 @@ it('plays consecutive computer moves and undoes the entire turn', async () => {
             game,
             game.legalMoves[1 % game.legalMoves.length],
         );
-        if (game.turn === WHITE) previous = game;
-        if (game.turn === BLACK && next.turn === BLACK) break;
+        if (game.turn === WHITE) {
+            previous = game;
+        }
+        if (game.turn === BLACK && next.turn === BLACK) {
+            break;
+        }
         game = next;
     }
 
@@ -104,8 +109,8 @@ it('pauses blitz off screen and ends exactly once at zero', async () => {
         const initial = startGame(
             Difficulty.EASY,
             undefined,
-            'classic',
-            'blitz',
+            BoardName.CLASSIC,
+            GameMode.BLITZ,
         );
         const { result, rerender } = await renderHook(
             (active: boolean) => useGame(Difficulty.EASY, active, initial),
@@ -136,7 +141,12 @@ it('charges partial seconds on pause and expires at the remaining deadline', asy
     jest.useFakeTimers();
 
     try {
-        const game = startGame(Difficulty.EASY, undefined, 'classic', 'blitz');
+        const game = startGame(
+            Difficulty.EASY,
+            undefined,
+            BoardName.CLASSIC,
+            GameMode.BLITZ,
+        );
         game.remaining.white = 900;
         const { result, rerender } = await renderHook(
             (active: boolean) => useGame(Difficulty.EASY, active, game),
@@ -166,7 +176,12 @@ it('charges each side for its own time and keeps elapsed time after undo', async
     jest.useFakeTimers();
 
     try {
-        const game = startGame(Difficulty.EASY, undefined, 'classic', 'blitz');
+        const game = startGame(
+            Difficulty.EASY,
+            undefined,
+            BoardName.CLASSIC,
+            GameMode.BLITZ,
+        );
         const { result } = await renderHook(() =>
             useGame(Difficulty.EASY, true, game),
         );
@@ -200,7 +215,12 @@ it('shortens the computer delay when Blitz time is nearly gone', async () => {
 
     try {
         const game = playMove(
-            startGame(Difficulty.EASY, undefined, 'classic', 'blitz'),
+            startGame(
+                Difficulty.EASY,
+                undefined,
+                BoardName.CLASSIC,
+                GameMode.BLITZ,
+            ),
             { x: 2, y: 4 },
         );
         game.remaining.black = 100;
@@ -225,7 +245,7 @@ it('excludes time spent away from an unfinished regular game', async () => {
         const game = startGame(
             Difficulty.EASY,
             undefined,
-            'classic',
+            BoardName.CLASSIC,
             'multiplayer',
         );
         const { result, rerender } = await renderHook(

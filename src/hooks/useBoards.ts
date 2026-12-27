@@ -10,7 +10,9 @@ export function useBoards(active = true) {
     const [error, setError] = useState(false);
 
     useEffect(() => {
-        if (!active) return;
+        if (!active) {
+            return;
+        }
         AsyncStorage.getItem(storageKey)
             .then(readBoards)
             .then(setSaved)
@@ -18,10 +20,15 @@ export function useBoards(active = true) {
     }, [active]);
 
     async function persist(name: string, board: Board | null) {
-        if (!saved || busy || !name) return;
+        if (!saved || busy || !name) {
+            return;
+        }
         const next = new Map(saved);
-        if (board) next.set(name, board);
-        else next.delete(name);
+        if (board) {
+            next.set(name, board);
+        } else {
+            next.delete(name);
+        }
 
         setBusy(true);
         try {

@@ -1,3 +1,5 @@
+import { BoardName } from '@/constants/game';
+import { GameMode } from '@/interfaces/game';
 import { dailyCode, dailyDateLabel, dailySession } from '@/helpers/daily';
 import { playMove, serializeGame } from '@/helpers/session';
 
@@ -34,8 +36,11 @@ it('rotates weekly puzzles and rejects a different puzzle at the same difficulty
     const first = dailySession('20260107');
     const later = dailySession('20260128');
 
-    expect(first).toMatchObject({ mode: 'puzzle', boardId: 'mini' });
-    expect(later.mode).toBe('puzzle');
+    expect(first).toMatchObject({
+        mode: GameMode.PUZZLE,
+        boardId: BoardName.MINI,
+    });
+    expect(later.mode).toBe(GameMode.PUZZLE);
     expect(later.difficulty).toBe(first.difficulty);
     expect(later.puzzle).not.toBe(first.puzzle);
     expect(dailySession('20260128', serializeGame(first))).toEqual(later);

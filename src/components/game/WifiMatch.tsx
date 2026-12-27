@@ -1,5 +1,8 @@
 import { ScrollView, Text, View } from 'react-native';
 
+import { MenuAction } from '@/constants/navigation';
+import { WifiStatus } from '@/constants/wifi';
+import { RoomInvite } from '@/components/game/RoomInvite';
 import { MenuButton } from '@/components/navigation/MenuButton';
 import { ActionButton } from '@/components/navigation/ActionButton';
 import { Scoreboard } from '@/components/game/Scoreboard';
@@ -24,12 +27,15 @@ export function WifiMatch(props: WifiMatchProps) {
 
     const styles = gamePickerStyles(colors);
     const controls = actionButtonStyles(colors);
-    const status = failed ? 'connectionError' : (state?.status ?? 'connecting');
+    const status = failed
+        ? WifiStatus.CONNECTION_ERROR
+        : (state?.status ?? WifiStatus.CONNECTING);
     const game = state?.game;
-    const playing = status === 'connected' && game;
+    const digits = state?.digits;
+    const playing = status === WifiStatus.CONNECTED && game;
     const canRetry =
-        status === 'connectionError' ||
-        (status === 'disconnected' && 'code' in props.room);
+        status === WifiStatus.CONNECTION_ERROR ||
+        (status === WifiStatus.DISCONNECTED && 'code' in props.room);
     const outcome =
         game && game.whiteCount === game.blackCount
             ? t.draw
@@ -39,7 +45,9 @@ export function WifiMatch(props: WifiMatchProps) {
     const turn = game?.turn === state?.player;
 
     function move(x: number, y: number) {
-        if (game) connection.current?.move(x, y, game.history.length);
+        if (game) {
+            connection.current?.move(x, y, game.history.length);
+        }
     }
 
     return (
@@ -47,7 +55,7 @@ export function WifiMatch(props: WifiMatchProps) {
             <View style={styles.header}>
                 <View style={styles.back}>
                     <MenuButton
-                        action="back"
+                        action={MenuAction.BACK}
                         onPress={props.onBack}
                     />
                 </View>
@@ -95,24 +103,39 @@ export function WifiMatch(props: WifiMatchProps) {
             ) : (
                 <>
                     <Text style={styles.name}>
-                        {status !== 'connected' && t[status]}
+                        {status !== WifiStatus.CONNECTED && t[status]}
                     </Text>
-                    {state &&
-                        'board' in props.room &&
-                        status !== 'connectionError' && (
-                            <>
-                                <Text style={styles.description}>
-                                    {t.roomCode}
-                                </Text>
-                                <Text
-                                    selectable
-                                    style={styles.code}
-                                >
-                                    {state.code}
-                                </Text>
-                            </>
-                        )}
-                    <Text style={styles.description}>{t.wifiHelp}</Text>
+                    {digits && status === WifiStatus.VERIFY_PAIR ? (
+                        <>
+                            <Text style={styles.code}>{digits}</Text>
+                            <View style={controls.row}>
+                                <ActionButton
+                                    label={t.no}
+                                    onPress={() => connection.current?.reject()}
+                                />
+                                <ActionButton
+                                    primary
+                                    label={t.yes}
+                                    onPress={() =>
+                                        connection.current?.confirm(digits)
+                                    }
+                                />
+                            </View>
+                        </>
+                    ) : (
+                        <>
+                            {state &&
+                                'board' in props.room &&
+                                (status === WifiStatus.WAITING_PEER ||
+                                    status === WifiStatus.DISCONNECTED) && (
+                                    <RoomInvite
+                                        code={state.code}
+                                        manualCode={state.manualCode}
+                                    />
+                                )}
+                            <Text style={styles.description}>{t.wifiHelp}</Text>
+                        </>
+                    )}
                     {canRetry && (
                         <View style={controls.row}>
                             <ActionButton

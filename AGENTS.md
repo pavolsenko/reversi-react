@@ -8,6 +8,10 @@
 
 ## Code style
 
+- Use named constants for string values and numbers that drive behavior. Group related values by domain, such as `GameMode.BLITZ` for game modes. Reuse those constants in comparisons, defaults, assignments, event listeners, and tests. Name timing values, limits, thresholds, and scoring weights with units where applicable.
+- Keep shared constants in `src/constants/` or alongside their shared types. Keep feature-specific constants at file scope. Derive types and option lists from the same definitions to avoid duplicate values.
+- Always use curly braces around the bodies of `if`, `else if`, `else`, `for`, `for…in`, `for…of`, `while`, and `do…while`, even for a single statement or early return.
+- Never use double negation (`!!`) for boolean conversion. Use the value directly in conditions and use `Boolean(value)` when a boolean result is required. For optional booleans, use `value ?? false` when the default is false. A TypeScript type assertion does not convert the runtime value.
 - Keep nesting shallow. Before JSX reaches eight levels of indentation, extract simple components with focused props. Use early returns and named handlers to flatten deeply nested logic.
 - Leave one blank line between file-level constants and other declarations. Within functions, separate logical blocks with one blank line and keep closely related statements together.
 - Group component hooks at the top in a stable order. Keep consecutive hook declarations together. Separate effects, derived values, event handlers, and the JSX return into distinct blocks.

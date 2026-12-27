@@ -1,13 +1,14 @@
 import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
+import { MenuAction } from '@/constants/navigation';
 import { MenuButton } from '@/components/navigation/MenuButton';
 import { Scoreboard } from '@/components/game/Scoreboard';
 import { Grid } from '@/components/grid/Grid';
 import { MenuScrollView } from '@/components/navigation/MenuScrollView';
 import { getValidMovesForPlayer, parseLayout } from '@/helpers/board';
 import { applyMoveForPlayer, scores } from '@/helpers/game';
-import { BLACK, Move, WHITE } from '@/interfaces/game';
+import { GameMode, BLACK, Move, WHITE } from '@/interfaces/game';
 import { useAppearance } from '@/theme';
 
 import { tutorialStyles } from '@/components/home/tutorialStyles';
@@ -60,6 +61,7 @@ const lessons = [
     {
         board: parseLayout(['WWWB', 'WWWB', 'WBWB', '##BB']),
         prompt: 'finalLesson',
+        autoReply: true,
         feedback: 'finalResult',
         retry: 'finalRetry',
         answer: { x: 0, y: 3 },
@@ -77,12 +79,12 @@ export function Tutorial(props: TutorialProps) {
     const initial = lesson.board;
     const played = move ? applyMoveForPlayer(initial, WHITE, move) : initial;
     const reply =
-        move && lesson.prompt === 'finalLesson'
+        move && 'autoReply' in lesson && lesson.autoReply
             ? getValidMovesForPlayer(played, BLACK)[0]
             : null;
     const board = reply ? applyMoveForPlayer(played, BLACK, reply) : played;
     const moves = move ? [] : getValidMovesForPlayer(initial, WHITE);
-    const { whiteCount, blackCount } = scores(board, 'standard');
+    const { whiteCount, blackCount } = scores(board, GameMode.STANDARD);
     const retry =
         move &&
         lesson.retry &&
@@ -93,9 +95,14 @@ export function Tutorial(props: TutorialProps) {
 
     function advance() {
         setMove(null);
-        if (retry) return;
-        if (last) props.onExit();
-        else setStep(step + 1);
+        if (retry) {
+            return;
+        }
+        if (last) {
+            props.onExit();
+        } else {
+            setStep(step + 1);
+        }
     }
 
     return (
@@ -105,7 +112,7 @@ export function Tutorial(props: TutorialProps) {
         >
             <View style={styles.header}>
                 <MenuButton
-                    action="back"
+                    action={MenuAction.BACK}
                     onPress={props.onExit}
                 />
                 <Text

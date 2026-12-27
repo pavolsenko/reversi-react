@@ -1,11 +1,16 @@
 import { useEffect, useRef, useState } from 'react';
 import { Animated, Platform } from 'react-native';
 
+import { DevicePlatform } from '@/constants/platform';
 import { useAppearance } from '@/theme';
 import { pieces } from '@/components/grid/finishes';
 import { Player, WHITE } from '@/interfaces/game';
 
 import { gridStyles } from '@/components/grid/gridStyles';
+
+const flipDurationMs = 150;
+
+const flipTransition = [0.49, 0.51];
 
 interface DiscProps {
     player: Player;
@@ -24,14 +29,16 @@ export function Disc(props: DiscProps) {
             flip.setValue(props.player === WHITE ? 0 : 1);
             return;
         }
-        if (previous.current === props.player) return;
+        if (previous.current === props.player) {
+            return;
+        }
 
         previous.current = props.player;
 
         const animation = Animated.timing(flip, {
             toValue: props.player === WHITE ? 0 : 1,
-            duration: 150,
-            useNativeDriver: Platform.OS !== 'web',
+            duration: flipDurationMs,
+            useNativeDriver: Platform.OS !== DevicePlatform.WEB,
         });
 
         animation.start();
@@ -45,13 +52,13 @@ export function Disc(props: DiscProps) {
     });
 
     const opacity = flip.interpolate({
-        inputRange: [0.49, 0.51],
+        inputRange: flipTransition,
         outputRange: [0, 1],
         extrapolate: 'clamp',
     });
 
     const lightOpacity = flip.interpolate({
-        inputRange: [0.49, 0.51],
+        inputRange: flipTransition,
         outputRange: [1, 0],
         extrapolate: 'clamp',
     });

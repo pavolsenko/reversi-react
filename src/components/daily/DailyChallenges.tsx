@@ -1,5 +1,7 @@
 import { Pressable, Text, View } from 'react-native';
 
+import { DAYS_PER_WEEK } from '@/constants/platform';
+import { ArrowDirection } from '@/constants/navigation';
 import { CalendarDay } from '@/components/daily/CalendarDay';
 import { isRTL } from '@/translations';
 import { dailyCode } from '@/helpers/daily';
@@ -25,7 +27,8 @@ export function DailyChallenges(props: DailyChallengesProps) {
     const styles = dailyChallengesStyles(colors);
     const year = month.getFullYear();
     const index = month.getMonth();
-    const offset = (new Date(year, index, 1).getDay() + 6) % 7;
+    const offset =
+        (new Date(year, index, 1).getDay() + DAYS_PER_WEEK - 1) % DAYS_PER_WEEK;
     const count = new Date(year, index + 1, 0).getDate();
     const heading = new Intl.DateTimeFormat(language, {
         calendar: 'gregory',
@@ -53,7 +56,9 @@ export function DailyChallenges(props: DailyChallengesProps) {
             >
                 <ChevronIcon
                     direction={
-                        direction < 0 !== isRTL(language) ? 'left' : 'right'
+                        direction < 0 !== isRTL(language)
+                            ? ArrowDirection.LEFT
+                            : ArrowDirection.RIGHT
                     }
                     color={colors.accent}
                 />
@@ -76,12 +81,14 @@ export function DailyChallenges(props: DailyChallengesProps) {
                     {monthButton(1)}
                 </View>
                 <View style={styles.grid}>
-                    {Array.from({ length: 7 }, (_, i) => (
+                    {Array.from({ length: DAYS_PER_WEEK }, (_, i) => (
                         <Text
                             key={i}
                             style={styles.weekday}
                         >
-                            {weekday.format(new Date(2024, 0, 1 + i))}
+                            {weekday.format(
+                                new Date(year, index, 1 - offset + i),
+                            )}
                         </Text>
                     ))}
                     {Array.from({ length: offset }, (_, i) => (

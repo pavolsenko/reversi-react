@@ -1,5 +1,12 @@
 import type Tcp from 'react-native-tcp-socket';
 
+import {
+    WifiLimits,
+    WifiStatus,
+    WifiStatusValue,
+    RoomCommand,
+    SocketEvent,
+} from '@/constants/wifi';
 import { Room, roomMove, snapshot, replay, startRoom } from '@/helpers/room';
 import { wifiPeer } from '@/helpers/wifiPeer';
 import type { RoomKey } from '@/helpers/roomKey';
@@ -8,15 +15,12 @@ import { BLACK, WHITE, Player } from '@/interfaces/game';
 
 export interface WifiState {
     code: string;
+    manualCode: string;
     game: Session | null;
     player: Player;
-    status:
-        | 'waitingPeer'
-        | 'connecting'
-        | 'connected'
-        | 'disconnected'
-        | 'connectionError';
+    status: WifiStatusValue;
     ready: boolean;
+    digits?: string;
 }
 
 const port = 48652;
@@ -36,29 +40,48 @@ export function openRoom(
     let server: Tcp.Server | undefined;
 
     let connected = false;
+    let heartbeat: ReturnType<typeof setInterval> | undefined;
     let closed = false;
     let ready = false;
     let otherReady = false;
     let lastSeen = 0;
+    let digits: string | undefined;
     let played = false;
     let attempts = 0;
     let windowStart = performance.now();
 
-    function update(status: WifiState['status'] = 'connected') {
-        if (!closed) notify({ code, game, player, status, ready });
+    function update(status: WifiState['status'] = WifiStatus.CONNECTED) {
+        if (!closed) {
+            notify({
+                code,
+                manualCode: key.manualCode,
+                game,
+                player,
+                status,
+                ready,
+                digits,
+            });
+        }
     }
 
     function disconnect() {
+        clearInterval(heartbeat);
         client = undefined;
         connected = false;
         ready = false;
         otherReady = false;
-        if (hosting && !played) return;
-        update(game ? 'disconnected' : 'connectionError');
+        digits = undefined;
+        if (hosting && !played) {
+            update(WifiStatus.WAITING_PEER);
+            return;
+        }
+        update(game ? WifiStatus.DISCONNECTED : WifiStatus.CONNECTION_ERROR);
     }
 
     function restart() {
-        if (!game || game.turn || !ready || !otherReady) return;
+        if (!game || game.turn || !ready || !otherReady) {
+            return;
+        }
         game = rematchGame(game);
         ready = false;
         otherReady = false;
@@ -68,76 +91,102 @@ export function openRoom(
         lastSeen = performance.now();
         if (!connected) {
             if (hosting) {
-                if (line !== 'join' || !game) throw new Error();
+                if (line !== RoomCommand.JOIN || !game) {
+                    throw new Error();
+                }
                 client?.send(snapshot(game));
-            } else game = replay(line);
+            } else {
+                game = replay(line);
+            }
+            digits = undefined;
             connected = true;
+            heartbeat = setInterval(checkPeer, WifiLimits.heartbeatMs);
             played = true;
             update();
             return;
         }
-        if (line === 'ping') return;
-        if (!game) throw new Error();
-        if (line === 'again' && !game.turn && !otherReady) {
+        if (line === RoomCommand.PING) {
+            return;
+        }
+        if (!game) {
+            throw new Error();
+        }
+        if (line === RoomCommand.AGAIN && !game.turn && !otherReady) {
             otherReady = true;
             restart();
             update();
             return;
         }
         const match = /^move (\d{1,3}) (\d{1,2}) (\d{1,2})$/.exec(line);
-        if (!match) throw new Error();
+        if (!match) {
+            throw new Error();
+        }
         const next = roomMove(
             game,
             opponent,
             { x: Number(match[2]), y: Number(match[3]) },
             Number(match[1]),
         );
-        if (next === game) throw new Error();
+        if (next === game) {
+            throw new Error();
+        }
         game = next;
         update();
     }
 
     function attach(peer: Tcp.Socket) {
         const now = performance.now();
-        if (now - windowStart >= 10000) {
+        if (now - windowStart >= WifiLimits.attemptWindowMs) {
             windowStart = now;
             attempts = 0;
         }
-        if (closed || client || ++attempts > 8) {
+        if (closed || client || ++attempts > WifiLimits.attempts) {
             peer.destroy();
             return;
         }
-        client = wifiPeer(peer, key, hosting, receive, disconnect);
+        client = wifiPeer(peer, key, hosting, receive, disconnect, (value) => {
+            digits = value;
+            update(WifiStatus.VERIFY_PAIR);
+        });
     }
 
     function close() {
-        if (closed) return;
+        if (closed) {
+            return;
+        }
         closed = true;
-        clearInterval(timer);
+        clearInterval(heartbeat);
         client?.close();
-        if (server?.listening) server.close();
+        if (server?.listening) {
+            server.close();
+        }
     }
 
-    const timer = setInterval(() => {
-        if (!connected) return;
-        if (performance.now() - lastSeen > 20000) client?.close();
-        else client?.send('ping');
-    }, 4000);
+    function checkPeer() {
+        if (performance.now() - lastSeen > WifiLimits.idleTimeoutMs) {
+            client?.close();
+        } else {
+            client?.send(RoomCommand.PING);
+        }
+    }
 
     try {
         if (hosting) {
             server = tcp.createServer(attach);
-            server.on('error', () => {
-                update('connectionError');
+            server.on(SocketEvent.ERROR, () => {
+                update(WifiStatus.CONNECTION_ERROR);
                 close();
             });
             server.listen({ host, port, reuseAddress: true }, () => {
-                if (closed) server?.close();
-                else update('waitingPeer');
+                if (closed) {
+                    server?.close();
+                } else {
+                    update(WifiStatus.WAITING_PEER);
+                }
             });
         } else {
             const peer = tcp.createConnection(
-                { host, port, connectTimeout: 10000 },
+                { host, port, connectTimeout: WifiLimits.connectTimeoutMs },
                 () => undefined,
             );
             attach(peer);
@@ -148,21 +197,40 @@ export function openRoom(
     }
 
     function move(x: number, y: number, ply: number) {
-        if (!connected || !game || !client) return;
+        if (!connected || !game || !client) {
+            return;
+        }
         const next = roomMove(game, player, { x, y }, ply);
-        if (next === game) return;
+        if (next === game) {
+            return;
+        }
         game = next;
-        client?.send('move ' + ply + ' ' + x + ' ' + y);
+        client?.send(RoomCommand.MOVE + ' ' + ply + ' ' + x + ' ' + y);
         update();
     }
 
     function rematch() {
-        if (!connected || !game || game.turn || ready) return;
+        if (!connected || !game || game.turn || ready) {
+            return;
+        }
         ready = true;
-        client?.send('again');
+        client?.send(RoomCommand.AGAIN);
         restart();
         update();
     }
 
-    return { move, rematch, close };
+    function confirm(value: string) {
+        if (!digits || value !== digits) {
+            return;
+        }
+        digits = undefined;
+        update(WifiStatus.CONNECTING);
+        client?.confirm();
+    }
+    function reject() {
+        if (digits) {
+            client?.close();
+        }
+    }
+    return { move, rematch, close, confirm, reject };
 }

@@ -23,7 +23,7 @@ export function ActionButton(props: ActionButtonProps) {
             accessibilityLabel={props.label}
             accessibilityState={{
                 selected: props.selected,
-                disabled: !!props.disabled,
+                disabled: props.disabled ?? false,
             }}
             disabled={props.disabled}
             onPress={props.onPress}

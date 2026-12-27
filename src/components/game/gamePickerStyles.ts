@@ -1,5 +1,6 @@
 import { StyleSheet } from 'react-native';
 
+import { directionProperty, LayoutDirection } from '@/constants/layout';
 import { fonts } from '@/fonts';
 import { themedStyles } from '@/theme';
 
@@ -38,10 +39,34 @@ export const gamePickerStyles = themedStyles((colors) =>
         },
         details: { flex: 1, gap: 3, alignItems: 'flex-start' },
         meta: { fontFamily: fonts.medium, fontSize: 14, color: colors.muted },
-        codeInput: { flex: 1, minWidth: 160, direction: 'ltr' },
+        codeInput: {
+            flex: 1,
+            minWidth: 160,
+            [directionProperty]: LayoutDirection.LTR,
+        },
+        invite: { alignItems: 'center', gap: 10 },
+        qr: { padding: 26, backgroundColor: '#fff', borderRadius: 16 },
+        overlay: {
+            flex: 1,
+            alignItems: 'center',
+            justifyContent: 'center',
+            backgroundColor: '#000a',
+            padding: 20,
+        },
+        scanner: {
+            width: '100%',
+            maxWidth: 360,
+            maxHeight: '100%',
+            padding: 16,
+            borderRadius: 18,
+            backgroundColor: colors.surface,
+            gap: 12,
+        },
+        camera: { width: '100%', aspectRatio: 1, flexShrink: 1 },
         code: {
             fontFamily: fonts.bold,
-            fontSize: 17,
+            fontSize: 36,
+            letterSpacing: 4,
             textAlign: 'center',
             color: colors.accent,
             writingDirection: 'ltr',
@@ -63,12 +88,6 @@ export const gamePickerStyles = themedStyles((colors) =>
             gap: 6,
         },
         opponentText: { flexShrink: 1, textAlign: 'center' },
-        filters: {
-            flexDirection: 'row',
-            flexWrap: 'wrap',
-            justifyContent: 'center',
-            gap: 6,
-        },
         chip: {
             backgroundColor: colors.track,
             paddingHorizontal: 12,
@@ -78,7 +97,6 @@ export const gamePickerStyles = themedStyles((colors) =>
         filter: { fontFamily: fonts.bold, color: colors.accent, fontSize: 13 },
         selected: { backgroundColor: colors.accent },
         active: { color: colors.onAccent },
-        disabled: { opacity: 0.45 },
         boardSlot: { width: '48%' },
         boardCard: { width: '100%', flexGrow: 1, paddingTop: 20 },
         favorite: {

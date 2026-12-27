@@ -1,8 +1,14 @@
+import { MS_PER_SECOND, SECONDS_PER_MINUTE } from '@/constants/platform';
+import { GameResult } from '@/constants/game';
 import { boardIds, BoardId } from '@/constants/boards';
 import type { Session, Statistics } from '@/helpers/session';
-import { Difficulty, Mode, modes } from '@/interfaces/game';
-
-export const levels = [Difficulty.EASY, Difficulty.MEDIUM, Difficulty.HARD];
+import {
+    difficultyLevels,
+    GameMode,
+    Difficulty,
+    Mode,
+    modes,
+} from '@/interfaces/game';
 
 const historyLimit = 20;
 
@@ -51,10 +57,10 @@ function validMatch(match: Match) {
         match &&
         boardIds.includes(match.boardId) &&
         modes.includes(match.mode) &&
-        (match.level === null || levels.includes(match.level)) &&
+        (match.level === null || difficultyLevels.includes(match.level)) &&
         typeof match.local === 'boolean' &&
         typeof match.timeout === 'boolean' &&
-        ['wins', 'losses', 'draws'].includes(match.outcome) &&
+        Object.values(GameResult).includes(match.outcome) &&
         [match.whiteCount, match.blackCount, match.duration].every(
             (n) => count(n) === n,
         )
@@ -67,11 +73,15 @@ export function readCareer(raw?: Partial<Career>): Career {
 
     for (const mode of modes) {
         const entry = raw?.byMode?.[mode];
-        if (entry) byMode[mode] = totals(entry);
+        if (entry) {
+            byMode[mode] = totals(entry);
+        }
     }
-    for (const level of levels) {
+    for (const level of difficultyLevels) {
         const entry = raw?.byLevel?.[level];
-        if (entry) byLevel[level] = totals(entry);
+        if (entry) {
+            byLevel[level] = totals(entry);
+        }
     }
 
     return {
@@ -94,8 +104,8 @@ export function readCareer(raw?: Partial<Career>): Career {
 export function recordMatch(game: Session, outcome: keyof Statistics): Career {
     const previous = game.collection.career;
     const { mode, boardId, local, whiteCount, blackCount, duration } = game;
-    const level = local || mode === 'puzzle' ? null : game.medalLevel;
-    const timeout = !!game.timedOut;
+    const level = local || mode === GameMode.PUZZLE ? null : game.medalLevel;
+    const timeout = game.timedOut !== null;
     const match = {
         mode,
         boardId,
@@ -107,7 +117,7 @@ export function recordMatch(game: Session, outcome: keyof Statistics): Career {
         outcome,
         timeout,
     };
-    const won = outcome === 'wins';
+    const won = outcome === GameResult.WINS;
     const streak = won ? previous.streak + 1 : 0;
 
     function increment(entry?: Statistics) {
@@ -161,8 +171,10 @@ export function computerResults(career: Career) {
 }
 
 export function formatDuration(ms: number) {
-    const seconds = Math.round(ms / 1000);
+    const seconds = Math.round(ms / MS_PER_SECOND);
     return (
-        Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0')
+        Math.floor(seconds / SECONDS_PER_MINUTE) +
+        ':' +
+        String(seconds % SECONDS_PER_MINUTE).padStart(2, '0')
     );
 }
