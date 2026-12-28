@@ -3,6 +3,7 @@
     "name": "Reversi",
     "slug": "reversi",
     "version": "1.0.1",
+    "icon": "./assets/icon.png",
     "plugins": [
       [
         "expo-camera",
@@ -15,6 +16,7 @@
     ],
     "userInterfaceStyle": "automatic",
     "ios": {
+      "icon": "./assets/icon-ios.png",
       "supportsTablet": true,
       "infoPlist": {
         "NSLocalNetworkUsageDescription": "Connect to another player on the same Wi-Fi network for a Reversi match."
@@ -26,7 +28,14 @@
       }
     },
     "android": {
-      "package": "com.pavol.senko.reversi"
+      "package": "com.pavol.senko.reversi",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#0B3530"
+      }
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
     }
   }
 }
