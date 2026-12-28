@@ -1,16 +1,41 @@
 import { setStringAsync } from 'expo-clipboard';
 import { useState } from 'react';
-import { Keyboard, Text, TextInput, View } from 'react-native';
+import {
+    Keyboard,
+    Platform,
+    Text,
+    TextInput,
+    type TextInputKeyPressEvent,
+    View,
+} from 'react-native';
 
 import { EditorDialog } from '@/components/editor/EditorDialog';
 import { ActionButton } from '@/components/navigation/ActionButton';
 import { MAX_BOARD_CODE_LENGTH } from '@/constants/game';
+import { DevicePlatform } from '@/constants/platform';
 import { decode } from '@/helpers/editor';
 import type { Board } from '@/interfaces/game';
 import { useAppearance } from '@/theme';
 
 import { editorDialogStyles } from '@/components/editor/editorDialogStyles';
 import { actionButtonStyles } from '@/components/navigation/actionButtonStyles';
+
+const SUBMIT_BEHAVIOR = 'blurAndSubmit';
+
+const ENTER_KEY = 'Enter';
+
+function handleWebKeyPress(event: TextInputKeyPressEvent) {
+    const key = event.nativeEvent;
+    if (
+        key instanceof KeyboardEvent &&
+        key.key === ENTER_KEY &&
+        !key.shiftKey &&
+        !key.isComposing
+    ) {
+        event.preventDefault();
+        Keyboard.dismiss();
+    }
+}
 
 interface BoardCodeDialogProps {
     code: string;
@@ -60,7 +85,12 @@ export function BoardCodeDialog(props: BoardCodeDialogProps) {
                 autoCorrect={false}
                 multiline
                 returnKeyType="done"
-                blurOnSubmit
+                submitBehavior={SUBMIT_BEHAVIOR}
+                onKeyPress={
+                    Platform.OS === DevicePlatform.WEB
+                        ? handleWebKeyPress
+                        : undefined
+                }
                 onSubmitEditing={Keyboard.dismiss}
             />
             {changed && !imported && (
