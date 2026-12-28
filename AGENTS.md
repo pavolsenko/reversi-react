@@ -52,6 +52,6 @@ Name each props type after its component using `<ComponentName>Props`. Use a sin
 ## Verification
 
 - Place Jest tests beside the code they cover as `*.test.ts` or `*.test.tsx`. Use React Native Testing Library for components and hooks. Prefer queries by role, accessible label, or visible text.
-- For code changes, run `npm run typecheck`, `npm run eslint`, `npm run prettier`, and `npm test`. Jest uses `jest-expo` and runs serially with coverage.
+- For code changes, run `npm run typecheck`, `npm run lint`, `npm run format:check`, and `npm test`. Jest uses `jest-expo` and runs serially with coverage.
 - Run `npm run test:web` for React Native Web tests in `*.test.web.tsx`.
 - For platform-specific UI changes, exercise the affected flow on the target platform. Check React Native Web support when introducing native APIs. Use `npm run build` to type-check and export all three platforms to `dist/`.
