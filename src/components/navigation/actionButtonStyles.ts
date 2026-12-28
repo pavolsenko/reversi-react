@@ -15,6 +15,7 @@ export const actionButtonStyles = themedStyles((colors) =>
             fontFamily: fonts.bold,
             color: colors.accent,
             textAlign: 'center',
+            flexShrink: 1,
         },
         button: {
             backgroundColor: colors.surface,
@@ -27,6 +28,12 @@ export const actionButtonStyles = themedStyles((colors) =>
             justifyContent: 'center',
             flexGrow: 1,
             maxWidth: '100%',
+        },
+        withIcon: {
+            flexDirection: 'row',
+            alignItems: 'center',
+            minHeight: 52,
+            gap: 10,
         },
         active: { backgroundColor: colors.accent },
         light: { color: colors.onAccent },

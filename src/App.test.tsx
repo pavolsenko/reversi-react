@@ -59,18 +59,23 @@ it('saves a custom board and returns to it after local play', async () => {
     await press('A1, empty');
     expect(screen.getByLabelText('H8, Hole')).toHaveStyle({ borderWidth: 1 });
     expect(screen.getByLabelText('G8, empty')).toHaveStyle({ borderWidth: 1 });
+    expect(screen.queryByLabelText('Board name')).toBeNull();
+    await press('Load/Save');
     await fireEvent.changeText(screen.getByLabelText('Board name'), 'Corners');
     await press('Save');
     await screen.findByText('Corners');
+    await press('Close');
     await press('Back');
     await press('Board editor');
+    await press('Load/Save');
     await screen.findByText('Corners');
     await fireEvent.changeText(screen.getByLabelText('Board name'), 'Draft');
-    await press('Corners');
+    await press('Load, Corners');
     await press('Undo');
+    await press('Load/Save');
     expect(screen.getByLabelText('Board name')).toHaveDisplayValue('Draft');
-    await press('Corners');
-    await press('Two players, one device');
+    await press('Load, Corners');
+    await press('2 players');
     await press('Back');
     expect(screen.getByLabelText('A1, Hole')).toBeTruthy();
     expect(await AsyncStorage.getItem('reversi.game')).toBeNull();
@@ -930,20 +935,32 @@ it('resizes, imports, tests and deletes an editor board without losing the previ
         await press('D4, white');
         await press('E5, white');
         expect(screen.getByText('Neither player can move')).toBeVisible();
-        expect(screen.getByRole('button', { name: 'Computer' })).toBeDisabled();
+        expect(
+            screen.getByRole('button', { name: 'Against computer' }),
+        ).toBeDisabled();
+        expect(
+            screen.getByRole('button', { name: '2 players' }),
+        ).toBeDisabled();
+        await press('Load/Save');
+        expect(screen.getByText('Neither player can move')).toBeVisible();
+        await press('Close');
+        expect(screen.queryByLabelText('Board code')).toBeNull();
+        await press('Import');
         const code = screen.getByLabelText('Board code');
         await fireEvent.changeText(code, 'broken');
         expect(screen.getByRole('button', { name: 'Import' })).toBeDisabled();
         await fireEvent.changeText(code, 'EEBgDLAA');
         await press('Import');
         expect(screen.getByLabelText('A1, Hole')).toBeTruthy();
+        await press('Load/Save');
         await fireEvent.changeText(
             screen.getByLabelText('Board name'),
             'Small',
         );
         await press('Save');
         await screen.findByText('Small');
-        await press('Computer');
+        await press('Close');
+        await press('Against computer');
         expect(screen.getByLabelText('White 2, Black 2')).toBeVisible();
         await act(() => {
             expect(
@@ -953,7 +970,9 @@ it('resizes, imports, tests and deletes an editor board without losing the previ
                 }),
             ).toBe(true);
         });
-        await press('Delete');
+        await press('Load/Save');
+        await press('Delete, Small');
+        await press('Yes');
         expect(screen.queryByText('Small')).toBeNull();
     } finally {
         listener.mockRestore();
@@ -965,6 +984,7 @@ it('reports unreadable editor storage', async () => {
     await render(<App />);
     await screen.findByText('Board editor');
     await press('Board editor');
+    await press('Load/Save');
     expect(await screen.findByText('Storage error')).toBeVisible();
 });
 
