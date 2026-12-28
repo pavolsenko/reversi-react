@@ -98,7 +98,6 @@ export const bg: typeof en = {
     tower: 'Кула',
     temple: 'Храм',
     shattered: 'Отломки',
-    spiral: 'Спирала',
     eclipse: 'Затъмнение',
     fracture: 'Пукнатина',
     archipelago: 'Архипелаг',

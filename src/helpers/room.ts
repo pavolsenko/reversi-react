@@ -178,7 +178,7 @@ export function lineReader(receive: (line: string) => void) {
         }
         pending += chunk;
         const lines = pending.split('\n');
-        pending = lines.pop() ?? '';
+        pending = lines.pop()!;
         if (pending.length > WifiLimits.maxLineLength) {
             throw new Error();
         }

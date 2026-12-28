@@ -1,3 +1,6 @@
+import { WifiLimits } from '@/constants/wifi';
+import { startGame } from '@/helpers/session';
+import { Difficulty } from '@/interfaces/game';
 import { resize } from '@/helpers/editor';
 import {
     lineReader,
@@ -61,4 +64,17 @@ it('rejects invalid boards and illegal history when joining', () => {
     const initial = snapshot(startRoom(resize(8, 8)));
     expect(() => replay(initial + 'ff')).toThrow();
     expect(() => replay(initial + '2424')).toThrow();
+});
+
+it('rejects invalid addresses, non-room snapshots and oversized messages', () => {
+    expect(() => localHost('localhost', 'ABCDK')).toThrow();
+    expect(() => snapshot(startGame(Difficulty.EASY))).toThrow();
+    const receive = jest.fn();
+    expect(() =>
+        lineReader(receive)('x'.repeat(WifiLimits.maxChunkLength + 1)),
+    ).toThrow();
+    expect(() =>
+        lineReader(receive)('x'.repeat(WifiLimits.maxLineLength + 1) + '\n'),
+    ).toThrow();
+    expect(receive).not.toHaveBeenCalled();
 });

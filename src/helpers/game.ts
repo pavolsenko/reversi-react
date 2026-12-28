@@ -422,16 +422,13 @@ function evaluateBoardAdvanced(
     const totalDiscs = playerDiscs + opponentDiscs;
     const empties = (shape.size - totalDiscs) / shape.size;
     const parity =
-        totalDiscs === 0
-            ? 0
-            : (percentScale * (playerDiscs - opponentDiscs)) / totalDiscs;
+        (percentScale * (playerDiscs - opponentDiscs)) /
+        Math.max(1, totalDiscs);
 
     const oppMoves = getValidMovesForPlayer(board, opponent).length;
     const totalMoves = myMoves + oppMoves;
     const mobility =
-        totalMoves === 0
-            ? 0
-            : (percentScale * (myMoves - oppMoves)) / totalMoves;
+        (percentScale * (myMoves - oppMoves)) / Math.max(1, totalMoves);
 
     const exposure = frontier * empties * WEIGHTS.frontier;
     const score = Math.max(

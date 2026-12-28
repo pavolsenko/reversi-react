@@ -97,7 +97,6 @@ export const ar: typeof en = {
     tower: 'برج',
     temple: 'معبد',
     shattered: 'شظايا',
-    spiral: 'لولب',
     eclipse: 'كسوف',
     fracture: 'صدع',
     archipelago: 'أرخبيل',

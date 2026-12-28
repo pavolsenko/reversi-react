@@ -96,7 +96,6 @@ export const en = {
     tower: 'Tower',
     temple: 'Temple',
     shattered: 'Shattered',
-    spiral: 'Spiral',
     eclipse: 'Eclipse',
     fracture: 'Fracture',
     archipelago: 'Archipelago',

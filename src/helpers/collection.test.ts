@@ -57,6 +57,7 @@ it('avoids the previous board even after playing the full catalog', () => {
 
     for (const id of boardIds) {
         collection = visitBoard(collection, id);
+        collection.records[id] = { wins: 1, draws: 0, losses: 0 };
     }
 
     expect(collection.recent).toHaveLength(8);
@@ -125,4 +126,17 @@ it('retains the lowest difficulty for medal credit through save and restore', ()
     );
 
     expect(finish(restored).earnedMedal).toBe(Difficulty.EASY);
+});
+
+it('can favor boards outside the recent list', () => {
+    const random = jest.spyOn(Math, 'random').mockReturnValue(0);
+    try {
+        const collection = visitBoard(
+            visitBoard(readCollection(), BoardName.CLASSIC),
+            BoardName.MINI,
+        );
+        expect(collection.recent).not.toContain(randomBoard(collection));
+    } finally {
+        random.mockRestore();
+    }
 });

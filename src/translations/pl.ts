@@ -98,7 +98,6 @@ export const pl: typeof en = {
     tower: 'Wieża',
     temple: 'Świątynia',
     shattered: 'Odłamki',
-    spiral: 'Spirala',
     eclipse: 'Zaćmienie',
     fracture: 'Pęknięcie',
     archipelago: 'Archipelag',

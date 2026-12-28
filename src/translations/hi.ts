@@ -97,7 +97,6 @@ export const hi: typeof en = {
     tower: 'मीनार',
     temple: 'मंदिर',
     shattered: 'टुकड़े',
-    spiral: 'सर्पिल',
     eclipse: 'ग्रहण',
     fracture: 'दरार',
     archipelago: 'द्वीपसमूह',

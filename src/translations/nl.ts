@@ -98,7 +98,6 @@ export const nl: typeof en = {
     tower: 'Toren',
     temple: 'Tempel',
     shattered: 'Scherven',
-    spiral: 'Spiraal',
     eclipse: 'Verduistering',
     fracture: 'Breuk',
     archipelago: 'Archipel',

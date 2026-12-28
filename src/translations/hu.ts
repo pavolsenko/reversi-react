@@ -98,7 +98,6 @@ export const hu: typeof en = {
     tower: 'Torony',
     temple: 'Templom',
     shattered: 'Szilánkok',
-    spiral: 'Spirál',
     eclipse: 'Fogyatkozás',
     fracture: 'Törés',
     archipelago: 'Szigetvilág',

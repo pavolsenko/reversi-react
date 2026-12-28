@@ -6,7 +6,14 @@ import {
 } from '@testing-library/react-native';
 
 import { BoardName } from '@/constants/game';
-import { startGame, playMove, Session } from '@/helpers/session';
+import { parseLayout } from '@/helpers/board';
+import {
+    startGame,
+    tick,
+    blitzTime,
+    playMove,
+    Session,
+} from '@/helpers/session';
 import { GameMode, Difficulty } from '@/interfaces/game';
 import { useGame } from '@/hooks/useGame';
 import { Game } from '@/components/game/Game';
@@ -135,3 +142,92 @@ it('keeps the status line in the layout when viewing a finished board', async ()
     await fireEvent.press(screen.getByRole('button', { name: 'New game' }));
     expect(screen.getByText('Fewest discs wins')).toBeVisible();
 });
+
+it.each([Difficulty.EASY, Difficulty.MEDIUM, Difficulty.HARD])(
+    'keeps the correct Endurance action after viewing a win at level %i',
+    async (level) => {
+        let session = startGame(
+            level,
+            undefined,
+            BoardName.CLASSIC,
+            GameMode.ENDURANCE,
+        );
+        while (session.turn) {
+            session = playMove(session, session.legalMoves[0]);
+        }
+        expect(session.whiteCount).toBeGreaterThan(session.blackCount);
+        await render(<TestGame initial={session} />);
+        const next = { name: 'Next round' };
+        await fireEvent.press(
+            screen.getByRole('button', { name: 'View board' }),
+        );
+        expect(screen.queryByTestId('game-dialog')).toBeNull();
+        if (level === Difficulty.HARD) {
+            expect(screen.queryByRole('button', next)).toBeNull();
+            return;
+        }
+        expect(
+            screen.getByText(new RegExp('Endurance.*' + (level + 1) + '/3')),
+        ).toBeVisible();
+        await fireEvent.press(screen.getByRole('button', next));
+        expect(screen.queryByRole('button', next)).toBeNull();
+        expect(
+            screen.getByText(new RegExp('Endurance.*' + (level + 2) + '/3')),
+        ).toBeVisible();
+        expect(screen.getByLabelText('White 2, Black 2')).toBeTruthy();
+        expect(screen.getAllByLabelText(/legal move/)).toHaveLength(4);
+    },
+);
+
+it('shows the timeout reason in a Blitz result', async () => {
+    const initial = startGame(
+        Difficulty.EASY,
+        undefined,
+        BoardName.CLASSIC,
+        GameMode.BLITZ,
+    );
+    await render(<TestGame initial={tick(initial, blitzTime)} />);
+    const result = within(screen.getByTestId('game-dialog'));
+    expect(result.getByText(/Time’s up · Blitz/)).toBeTruthy();
+    expect(result.getByText('Black won')).toBeTruthy();
+});
+
+it('measures the scoreboard before fitting a board to the remaining space', async () => {
+    await render(<TestGame />);
+    const score = screen.getByLabelText('White 2, Black 2');
+    const content = score.parent!.parent!;
+    await fireEvent(score.parent!, 'layout', {
+        nativeEvent: { layout: { height: 40 } },
+    });
+    await fireEvent(content.parent!, 'layout', {
+        nativeEvent: { layout: { width: 320, height: 1200, y: 50 } },
+    });
+    expect(content).toHaveStyle({ width: 320 });
+});
+
+it.each([
+    ['loss', ['#BWW', 'BBBB', 'BBBB', 'BBBB'], 'Black won'],
+    ['draw', ['#BWW', 'BWWW', 'BWBB', 'BBBB'], 'Draw'],
+] as const)(
+    'does not advance Endurance after a %s',
+    async (_, layout, outcome) => {
+        const initial = startGame(
+            Difficulty.MEDIUM,
+            undefined,
+            BoardName.CLASSIC,
+            GameMode.ENDURANCE,
+            0,
+            undefined,
+            false,
+            parseLayout(layout),
+        );
+
+        const finished = playMove(initial, { x: 0, y: 0 });
+
+        await render(<TestGame initial={finished} />);
+        expect(screen.getByText(outcome)).toBeTruthy();
+        expect(screen.getByRole('button', { name: 'Rematch' })).toBeTruthy();
+        await fireEvent.press(screen.getByText('View board'));
+        expect(screen.queryByRole('button', { name: 'Next round' })).toBeNull();
+    },
+);

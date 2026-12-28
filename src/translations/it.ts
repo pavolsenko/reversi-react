@@ -98,7 +98,6 @@ export const it: typeof en = {
     tower: 'Torre',
     temple: 'Tempio',
     shattered: 'Frammenti',
-    spiral: 'Spirale',
     eclipse: 'Eclissi',
     fracture: 'Frattura',
     archipelago: 'Arcipelago',

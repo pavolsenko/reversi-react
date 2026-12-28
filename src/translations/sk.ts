@@ -98,7 +98,6 @@ export const sk: typeof en = {
     tower: 'Veža',
     temple: 'Chrám',
     shattered: 'Črepiny',
-    spiral: 'Špirála',
     eclipse: 'Zatmenie',
     fracture: 'Trhlina',
     archipelago: 'Súostrovie',

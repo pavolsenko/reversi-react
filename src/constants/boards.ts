@@ -337,22 +337,6 @@ export const boards = {
             '###.##.###',
         ],
     },
-    spiral: {
-        layout: [
-            '############',
-            '############',
-            '############',
-            '##.......###',
-            '############',
-            '#####WB#####',
-            '#####BW#####',
-            '###..#######',
-            '###.......##',
-            '############',
-            '############',
-            '############',
-        ],
-    },
     eclipse: {
         layout: [
             '...####...',
@@ -449,7 +433,6 @@ export const collections = {
     experimental: [
         'islands',
         'shattered',
-        'spiral',
         'eclipse',
         'fracture',
         'archipelago',

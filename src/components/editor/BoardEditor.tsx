@@ -292,12 +292,7 @@ export function BoardEditor(props: BoardEditorProps) {
             />
             <ActionButton
                 label={t.importBoard}
-                disabled={!imported}
-                onPress={() => {
-                    if (imported) {
-                        edit(imported, '');
-                    }
-                }}
+                onPress={imported ? () => edit(imported, '') : undefined}
             />
         </ScrollView>
     );

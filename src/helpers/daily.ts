@@ -1,7 +1,9 @@
 import { MS_PER_DAY } from '@/constants/platform';
-import { difficultyLevels, GameMode } from '@/interfaces/game';
+import { difficultyLevels, GameMode, Mode, VOID } from '@/interfaces/game';
 import { BoardName } from '@/constants/game';
 import { BoardId, puzzles } from '@/constants/boards';
+import { getStartGame } from '@/helpers/board';
+import { squareValue } from '@/helpers/game';
 import { restoreGame, startGame } from '@/helpers/session';
 
 const yearDigits = 4;
@@ -57,11 +59,34 @@ export function dailyDateLabel(code: string, language: string) {
     }).format(new Date(...dateParts(code)));
 }
 
+function dailyBoard(day: number, mode: Mode) {
+    if (mode === GameMode.PUZZLE) {
+        return BoardName.MINI;
+    }
+
+    const id = shapes[day % shapes.length];
+
+    if (mode === GameMode.DOMINATION) {
+        const board = getStartGame(id);
+        const missingTarget = board.some((column, x) =>
+            column.some(
+                (field, y) =>
+                    field === VOID && squareValue(board, x, y, mode) > 0,
+            ),
+        );
+
+        if (missingTarget) {
+            return BoardName.CLASSIC;
+        }
+    }
+
+    return id;
+}
+
 export function dailySession(code: string, saved?: string) {
     const day = Math.abs(Date.UTC(...dateParts(code)) / MS_PER_DAY);
     const mode = rules[day % rules.length];
-    const board =
-        mode === GameMode.PUZZLE ? BoardName.MINI : shapes[day % shapes.length];
+    const board = dailyBoard(day, mode);
     const puzzle =
         mode === GameMode.PUZZLE
             ? Math.floor(day / rules.length) % puzzles.length

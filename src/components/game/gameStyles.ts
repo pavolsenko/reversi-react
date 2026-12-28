@@ -5,43 +5,43 @@ import { cornerRadius, themedStyles } from '@/theme';
 
 import { controlHeight } from '@/components/navigation/segmentedControlStyles';
 
-export const footerHeight = controlHeight;
+export const scoreGap = 8;
 
-export const footerGap = 8;
+export const compactHeight = 520;
+
+const footerGap = 8;
 
 export const gameStyles = themedStyles((colors) =>
     StyleSheet.create({
         landscape: {
-            flexGrow: 1,
+            flex: 1,
             flexDirection: 'row',
             justifyContent: 'center',
-            alignItems: 'center',
+            alignItems: 'stretch',
             padding: 8,
             gap: 12,
         },
-        controls: { flex: 1, maxWidth: 320 },
-        compactMenu: { paddingVertical: 4 },
+        controls: { flex: 0.5, maxWidth: 320, justifyContent: 'center' },
+        compactMenu: { flexDirection: 'column', alignItems: 'center' },
         compactFooter: { paddingBottom: 0 },
         page: {
-            flexGrow: 1,
+            flex: 1,
             alignItems: 'center',
             paddingHorizontal: 16,
-            paddingBottom: 16,
-            paddingTop: 8,
-        },
-        content: {
-            width: '100%',
-            maxWidth: 540,
-            flexGrow: 1,
-            justifyContent: 'center',
             gap: 8,
         },
+        boardSpace: {
+            flex: 1,
+            width: '100%',
+            maxWidth: 540,
+            alignItems: 'center',
+        },
+        content: { gap: scoreGap, position: 'absolute' },
         footer: {
             gap: footerGap,
             width: '100%',
             maxWidth: 572,
             alignSelf: 'center',
-            paddingHorizontal: 16,
             paddingBottom: 16,
         },
         menu: {
@@ -50,7 +50,6 @@ export const gameStyles = themedStyles((colors) =>
             width: '100%',
             maxWidth: 572,
             alignSelf: 'center',
-            paddingHorizontal: 16,
             flexDirection: 'row',
             justifyContent: 'space-between',
             alignItems: 'center',
@@ -58,7 +57,7 @@ export const gameStyles = themedStyles((colors) =>
 
         hiddenStatus: { opacity: 0 },
         description: {
-            height: footerHeight,
+            height: controlHeight,
             alignItems: 'center',
             justifyContent: 'center',
             paddingHorizontal: 12,

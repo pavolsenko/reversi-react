@@ -4,6 +4,12 @@ import { useAppearance } from '@/theme';
 import { boards, pieces } from '@/components/grid/finishes';
 import { Board, WHITE, BLACK, VOID } from '@/interfaces/game';
 
+const tileSize = 10;
+
+const lineWidth = 1;
+
+const discRadius = 4;
+
 interface BoardPreviewProps {
     board: Board;
     size: number;
@@ -12,6 +18,7 @@ interface BoardPreviewProps {
 export function BoardPreview(props: BoardPreviewProps) {
     const { material, discs } = useAppearance();
 
+    const { backgroundColor, borderColor } = boards[material].cell;
     const width = props.board.length;
     const height = props.board[0].length;
     const circles = [];
@@ -25,14 +32,17 @@ export function BoardPreview(props: BoardPreviewProps) {
                 continue;
             }
 
-            path += 'M' + x * 10 + ' ' + y * 10 + 'h9v9h-9Z';
+            const left = x * tileSize + lineWidth / 2;
+            const top = y * tileSize + lineWidth / 2;
+            path += `M${left} ${top}h${tileSize}v${tileSize}h-${tileSize}Z`;
+
             if (field === WHITE || field === BLACK) {
                 circles.push(
                     <Circle
                         key={x + '-' + y}
-                        cx={x * 10 + 4.5}
-                        cy={y * 10 + 4.5}
-                        r={4}
+                        cx={left + tileSize / 2}
+                        cy={top + tileSize / 2}
+                        r={discRadius}
                         fill={pieces[discs][field].backgroundColor}
                     />,
                 );
@@ -45,11 +55,13 @@ export function BoardPreview(props: BoardPreviewProps) {
             aria-hidden={true}
             width={props.size}
             height={props.size}
-            viewBox={'0 0 ' + (width * 10 - 1) + ' ' + (height * 10 - 1)}
+            viewBox={`0 0 ${width * tileSize + lineWidth} ${height * tileSize + lineWidth}`}
         >
             <Path
                 d={path}
-                fill={boards[material].cell.backgroundColor}
+                fill={backgroundColor}
+                stroke={borderColor}
+                strokeWidth={lineWidth}
             />
             {circles}
         </Svg>

@@ -49,11 +49,19 @@ export const GridCell = memo(function GridCell(props: GridCellProps) {
             onPress={() => props.onMove(props.x, props.y)}
             style={({ pressed }) => [
                 gridStyles.cell,
-                board.cell,
+                { backgroundColor: board.cell.borderColor },
                 pressed && props.legal && gridStyles.pressed,
             ]}
         >
-            <BoardGrain material={material} />
+            <View
+                pointerEvents="none"
+                style={[
+                    gridStyles.surface,
+                    { backgroundColor: board.cell.backgroundColor },
+                ]}
+            >
+                <BoardGrain material={material} />
+            </View>
             {props.field !== EMPTY && <Disc player={props.field} />}
             {numbered && (
                 <Text

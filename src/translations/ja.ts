@@ -98,7 +98,6 @@ export const ja: typeof en = {
     tower: '塔',
     temple: '神殿',
     shattered: 'かけら',
-    spiral: '渦巻き',
     eclipse: '日食',
     fracture: '亀裂',
     archipelago: '群島',

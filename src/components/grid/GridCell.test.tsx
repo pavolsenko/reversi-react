@@ -1,12 +1,15 @@
 import { render, screen, within } from '@testing-library/react-native';
 import { StyleSheet } from 'react-native';
 
+import { boards } from '@/components/grid/finishes';
 import { Grid } from '@/components/grid/Grid';
 import { getStartGame } from '@/helpers/board';
 import { GridCell } from '@/components/grid/GridCell';
-import { GameMode, EMPTY, VOID } from '@/interfaces/game';
+import { GameMode, EMPTY, VOID, WHITE } from '@/interfaces/game';
 
-it('reserves the same border width for a transparent gap as for a playable square', async () => {
+import { gridStyles } from '@/components/grid/gridStyles';
+
+it('paints the grid beneath playable squares and keeps holes transparent and equally sized', async () => {
     const onMove = jest.fn();
 
     const cell = await render(
@@ -20,9 +23,16 @@ it('reserves the same border width for a transparent gap as for a playable squar
             onMove={onMove}
         />,
     );
-    const { flex, borderWidth } = StyleSheet.flatten(
-        screen.getByRole('button').props.style,
-    );
+    const square = screen.getByRole('button');
+    const { flex, padding } = StyleSheet.flatten(square.props.style);
+
+    expect(square).toHaveStyle({
+        backgroundColor: boards.green.cell.borderColor,
+    });
+    expect(square.children[0]).toHaveStyle({
+        backgroundColor: boards.green.cell.backgroundColor,
+        margin: padding,
+    });
 
     await cell.rerender(
         <GridCell
@@ -38,9 +48,8 @@ it('reserves the same border width for a transparent gap as for a playable squar
     expect(screen.queryByRole('button')).toBeNull();
     expect(screen.root).toHaveStyle({
         flex,
-        borderWidth,
+        padding,
         backgroundColor: 'transparent',
-        borderColor: 'transparent',
     });
 });
 
@@ -81,3 +90,36 @@ it.each([GameMode.TERRITORY, GameMode.DOMINATION] as const)(
         }
     },
 );
+
+it('marks a numbered legal move with a ring and keeps the value readable on the last white disc', async () => {
+    const onMove = jest.fn();
+    const view = await render(
+        <GridCell
+            x={0}
+            y={0}
+            field={EMPTY}
+            value={5}
+            legal
+            lastMove={false}
+            showMoves
+            onMove={onMove}
+        />,
+    );
+    expect(
+        screen.getByTestId('cell-mark', { includeHiddenElements: true }).props,
+    ).toMatchObject({ fill: null, r: 39 });
+    await view.rerender(
+        <GridCell
+            x={0}
+            y={0}
+            field={WHITE}
+            value={5}
+            legal={false}
+            lastMove
+            showMoves
+            onMove={onMove}
+        />,
+    );
+    expect(screen.getByText('5')).toHaveStyle(gridStyles.darkValue);
+    expect(screen.getByLabelText(/Last move/)).toBeVisible();
+});

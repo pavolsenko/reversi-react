@@ -98,7 +98,6 @@ export const es: typeof en = {
     tower: 'Torre',
     temple: 'Templo',
     shattered: 'Fragmentos',
-    spiral: 'Espiral',
     eclipse: 'Eclipse',
     fracture: 'Fractura',
     archipelago: 'Archipiélago',

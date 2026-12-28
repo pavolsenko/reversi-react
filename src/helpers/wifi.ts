@@ -89,15 +89,15 @@ export function openRoom(
 
     function receive(line: string) {
         lastSeen = performance.now();
-        if (!connected) {
-            if (hosting) {
-                if (line !== RoomCommand.JOIN || !game) {
-                    throw new Error();
-                }
-                client?.send(snapshot(game));
-            } else {
-                game = replay(line);
+        if (!game) {
+            game = replay(line);
+        } else if (!connected) {
+            if (line !== RoomCommand.JOIN) {
+                throw new Error();
             }
+            client?.send(snapshot(game));
+        }
+        if (!connected) {
             digits = undefined;
             connected = true;
             heartbeat = setInterval(checkPeer, WifiLimits.heartbeatMs);
@@ -107,9 +107,6 @@ export function openRoom(
         }
         if (line === RoomCommand.PING) {
             return;
-        }
-        if (!game) {
-            throw new Error();
         }
         if (line === RoomCommand.AGAIN && !game.turn && !otherReady) {
             otherReady = true;

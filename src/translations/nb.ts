@@ -98,7 +98,6 @@ export const nb: typeof en = {
     tower: 'Tårn',
     temple: 'Tempel',
     shattered: 'Skår',
-    spiral: 'Spiral',
     eclipse: 'Formørkelse',
     fracture: 'Brudd',
     archipelago: 'Øygruppe',

@@ -1,8 +1,14 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { fireEvent, render, screen } from '@testing-library/react-native';
 
+import { roomInvite } from '@/helpers/room';
 import { WifiLobby } from '@/components/game/WifiLobby';
 import { resize, encode, storageKey } from '@/helpers/editor';
+
+jest.mock('expo-camera', () => ({
+    Camera: { requestCameraPermissionsAsync: async () => ({ granted: true }) },
+    CameraView: jest.requireActual('react-native').View,
+}));
 
 jest.mock('@/hooks/useWifi', () => ({ supportsWifi: true }));
 
@@ -35,4 +41,19 @@ it('hosts saved boards and only enables joining for valid local room codes', asy
     expect(open).toHaveBeenLastCalledWith({
         code: 'AKMPT',
     });
+});
+
+it('keeps scanning available when saved boards cannot be read', async () => {
+    await AsyncStorage.setItem(storageKey, '{}');
+    const open = jest.fn();
+    await render(<WifiLobby onRoom={open} />);
+    expect(await screen.findByText('Storage error')).toBeVisible();
+    const code = '192.168.1.1-ABCDEFGHIJKLMNOPQRSTUQ';
+    await fireEvent.press(screen.getByText('Scan QR code'));
+    await fireEvent(
+        await screen.findByRole('image', { name: 'Scan QR code' }),
+        'barcodeScanned',
+        { data: roomInvite(code) },
+    );
+    expect(open).toHaveBeenCalledWith({ code });
 });

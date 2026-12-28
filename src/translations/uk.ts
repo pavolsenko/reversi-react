@@ -99,7 +99,6 @@ export const uk: typeof en = {
     tower: 'Вежа',
     temple: 'Храм',
     shattered: 'Уламки',
-    spiral: 'Спіраль',
     eclipse: 'Затемнення',
     fracture: 'Розлом',
     archipelago: 'Архіпелаг',

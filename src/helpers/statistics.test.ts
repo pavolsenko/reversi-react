@@ -122,7 +122,7 @@ it('tracks puzzles without attributing them to a difficulty', () => {
     ).collection.career;
 
     expect(career.byLevel).toEqual({});
-    expect(career.byMode.puzzle).toBeDefined();
+    expect(career.byMode.puzzle).toEqual({ wins: 0, draws: 0, losses: 1 });
     expect(career.recent[0].level).toBeNull();
 });
 

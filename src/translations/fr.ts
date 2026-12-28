@@ -98,7 +98,6 @@ export const fr: typeof en = {
     tower: 'Tour',
     temple: 'Temple',
     shattered: 'Éclats',
-    spiral: 'Spirale',
     eclipse: 'Éclipse',
     fracture: 'Fracture',
     archipelago: 'Archipel',

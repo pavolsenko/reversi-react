@@ -1,6 +1,9 @@
 import { act, renderHook, waitFor } from '@testing-library/react-native';
+import { AppState } from 'react-native';
 
-import { BoardName } from '@/constants/game';
+import { AppEvent, AppStatus } from '@/constants/platform';
+import { BoardName, SEARCH } from '@/constants/game';
+import * as rules from '@/helpers/game';
 import { playMove, startGame } from '@/helpers/session';
 import { GameMode, BLACK, WHITE, Difficulty } from '@/interfaces/game';
 import { useGame } from '@/hooks/useGame';
@@ -267,6 +270,101 @@ it('excludes time spent away from an unfinished regular game', async () => {
         });
         expect(result.current.duration).toBe(4000);
     } finally {
+        jest.useRealTimers();
+    }
+});
+
+it('ignores a second human tap during a reply and retains the lowest played difficulty', async () => {
+    jest.useFakeTimers();
+    try {
+        const { result } = await renderHook(() => useGame(Difficulty.HARD));
+        await act(() =>
+            result.current.resetGame(BoardName.CLASSIC, GameMode.ENDURANCE),
+        );
+        expect(result.current.difficulty).toBe(Difficulty.EASY);
+        await act(() => result.current.resetGame(BoardName.CLASSIC));
+        await act(() => result.current.onWhiteMove(2, 4));
+        const reply = result.current.legalMoves[0];
+        await act(() => result.current.onWhiteMove(reply.x, reply.y));
+        expect(result.current.history).toHaveLength(1);
+        await act(() => result.current.setDifficulty(Difficulty.MEDIUM));
+        await act(() => result.current.setDifficulty(Difficulty.HARD));
+        expect(result.current.medalLevel).toBe(Difficulty.MEDIUM);
+    } finally {
+        jest.useRealTimers();
+    }
+});
+
+it('counts active time only when launched in the background', async () => {
+    jest.useFakeTimers();
+    const listener = jest.spyOn(AppState, 'addEventListener').mockClear();
+    const previous = AppState.currentState;
+    try {
+        AppState.currentState = AppStatus.BACKGROUND;
+        const { result } = await renderHook(useGame);
+        const change = listener.mock.calls
+            .filter(([event]) => event === AppEvent.CHANGE)
+            .at(-1)![1];
+        await act(() => {
+            jest.advanceTimersByTime(5000);
+            change(AppStatus.ACTIVE);
+            jest.advanceTimersByTime(200);
+            change(AppStatus.ACTIVE);
+            jest.advanceTimersByTime(500);
+            change(AppStatus.BACKGROUND);
+        });
+        expect(result.current.duration).toBe(700);
+        await act(() => {
+            jest.advanceTimersByTime(3000);
+            result.current.undo();
+        });
+        expect(result.current.duration).toBe(700);
+    } finally {
+        AppState.currentState = previous;
+        listener.mockClear();
+        jest.useRealTimers();
+    }
+});
+
+it('discards a computer reply when reset is queued in the same frame', async () => {
+    jest.useFakeTimers();
+    try {
+        const initial = startGame(Difficulty.EASY);
+        const moved = playMove(initial, initial.legalMoves[0]);
+        const { result } = await renderHook(() =>
+            useGame(Difficulty.EASY, true, moved),
+        );
+        await act(() => {
+            result.current.resetGame();
+            jest.advanceTimersByTime(SEARCH.delay);
+        });
+        expect(result.current.history).toHaveLength(0);
+        expect(result.current.board).toEqual(initial.board);
+    } finally {
+        jest.useRealTimers();
+    }
+});
+
+it('does not make up a move if the computer returns no reply', async () => {
+    const search = jest
+        .spyOn(rules, 'searchMoves')
+        .mockImplementationOnce(function* () {
+            return null;
+        });
+    jest.useFakeTimers();
+    try {
+        const initial = startGame(Difficulty.EASY);
+        const moved = playMove(initial, initial.legalMoves[0]);
+        const { result } = await renderHook(() =>
+            useGame(Difficulty.EASY, true, moved),
+        );
+        await act(() => {
+            jest.advanceTimersByTime(SEARCH.delay);
+        });
+        expect(search).toHaveBeenCalledTimes(1);
+        expect(result.current.history).toEqual(moved.history);
+    } finally {
+        search.mockRestore();
         jest.useRealTimers();
     }
 });

@@ -4,10 +4,12 @@ import {
     screen,
     fireEvent,
     within,
+    userEvent,
 } from '@testing-library/react-native';
 import { BackHandler, processColor, StyleSheet } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
+import { boardIds } from '@/constants/boards';
 import { BoardName } from '@/constants/game';
 import { colorThemes } from '@/helpers/preferences';
 import { dailyCode, dailySession } from '@/helpers/daily';
@@ -522,7 +524,8 @@ it('lists all boards and protects a saved Diamond game until replacement is conf
     await screen.findByRole('button', { name: 'Play' });
     await press('Play');
     await press('Reimagined');
-    expect(screen.getAllByText(/Fields ·/)).toHaveLength(32);
+    expect(screen.getAllByText(/Fields ·/)).toHaveLength(boardIds.length);
+    await press('All');
     await press('Geometry');
     expect(screen.getAllByText(/Fields ·/)).toHaveLength(9);
     await press('Diamond');
@@ -904,4 +907,137 @@ it('teaches strategy and allows retries without changing a saved game', async ()
     await press('Finished');
     await press('Continue');
     expect(screen.getByLabelText('White 4, Black 1')).toBeTruthy();
+});
+
+it('resizes, imports, tests and deletes an editor board without losing the previous layout', async () => {
+    const listener = jest.spyOn(BackHandler, 'addEventListener');
+    try {
+        await render(<App />);
+        await screen.findByText('Board editor');
+        await press('Board editor');
+        await press('Width −');
+        await press('Undo');
+        expect(screen.getByText('Width 8')).toBeVisible();
+        await press('Width −');
+        await press('Height +');
+        expect(screen.getByLabelText('G9, empty')).toBeVisible();
+        await press('Width +');
+        await press('Height −');
+        await press('Random');
+        expect(screen.getAllByLabelText(/, Hole/).length).toBeGreaterThan(0);
+        await press('Classic');
+        await press('Empty');
+        await press('D4, white');
+        await press('E5, white');
+        expect(screen.getByText('Neither player can move')).toBeVisible();
+        expect(screen.getByRole('button', { name: 'Computer' })).toBeDisabled();
+        const code = screen.getByLabelText('Board code');
+        await fireEvent.changeText(code, 'broken');
+        expect(screen.getByRole('button', { name: 'Import' })).toBeDisabled();
+        await fireEvent.changeText(code, 'EEBgDLAA');
+        await press('Import');
+        expect(screen.getByLabelText('A1, Hole')).toBeTruthy();
+        await fireEvent.changeText(
+            screen.getByLabelText('Board name'),
+            'Small',
+        );
+        await press('Save');
+        await screen.findByText('Small');
+        await press('Computer');
+        expect(screen.getByLabelText('White 2, Black 2')).toBeVisible();
+        await act(() => {
+            expect(
+                listener.mock.calls.at(-1)![1]({
+                    type: 'hardwareBackPress',
+                    timeStamp: Date.now(),
+                }),
+            ).toBe(true);
+        });
+        await press('Delete');
+        expect(screen.queryByText('Small')).toBeNull();
+    } finally {
+        listener.mockRestore();
+    }
+});
+
+it('reports unreadable editor storage', async () => {
+    await AsyncStorage.setItem('reversi.boards', 'invalid');
+    await render(<App />);
+    await screen.findByText('Board editor');
+    await press('Board editor');
+    expect(await screen.findByText('Storage error')).toBeVisible();
+});
+
+it('starts the selected daily from Play and returns to the calendar with hardware back', async () => {
+    const listener = jest.spyOn(BackHandler, 'addEventListener');
+    try {
+        await render(<App />);
+        await screen.findByText('Board editor');
+        await press('Daily Challenges');
+        await press('Play');
+        expect(
+            screen.getByText(new RegExp('#' + dailyCode(new Date()))),
+        ).toBeVisible();
+        await act(() => {
+            expect(
+                listener.mock.calls.at(-1)![1]({
+                    type: 'hardwareBackPress',
+                    timeStamp: Date.now(),
+                }),
+            ).toBe(true);
+        });
+        expect(
+            screen.getByRole('header', { name: 'Daily Challenges' }),
+        ).toBeVisible();
+    } finally {
+        listener.mockRestore();
+    }
+});
+
+it('closes either open settings dropdown on a second tap', async () => {
+    await render(<App />);
+    await screen.findByText('Board editor');
+    await press('Settings');
+    for (const label of ['Language, System', 'Color theme, Forest']) {
+        await press(label);
+        expect(
+            screen.getByLabelText(label).props.accessibilityState.expanded,
+        ).toBe(true);
+        await press(label);
+        expect(
+            screen.getByLabelText(label).props.accessibilityState.expanded,
+        ).toBe(false);
+    }
+});
+
+it('returns to the board list after cancelling and confirming restart with reduced motion', async () => {
+    await AsyncStorage.setItem(
+        'reversi.preferences',
+        JSON.stringify({ reducedMotion: true }),
+    );
+    const user = userEvent.setup();
+    await render(<App />);
+    await screen.findByText('Board editor');
+    await user.press(screen.getByLabelText('Choose a game'));
+    await user.press(screen.getByText('Reimagined'));
+    await fireEvent.scroll(screen.getByTestId('menu-scroll'), {
+        nativeEvent: { contentOffset: { y: 320 } },
+    });
+    await user.press(screen.getByRole('button', { name: /^Diamond,/ }));
+    await user.press(screen.getAllByLabelText(/legal move/)[0]);
+    await screen.findByLabelText(/Last move/);
+    await user.press(screen.getByLabelText('New game'));
+    await user.press(screen.getByText('No'));
+    expect(screen.getByLabelText('White 3, Black 3')).toBeVisible();
+    await press('New game');
+    await user.press(screen.getByText('Yes'));
+    expect(screen.getByLabelText('White 2, Black 2')).toBeTruthy();
+    await press('Back');
+    await fireEvent(
+        screen.getByTestId('menu-scroll'),
+        'contentSizeChange',
+        320,
+        1000,
+    );
+    expect(screen.getByRole('header', { name: 'Reimagined' })).toBeVisible();
 });

@@ -99,7 +99,6 @@ export const ro: typeof en = {
     tower: 'Turn',
     temple: 'Templu',
     shattered: 'Cioburi',
-    spiral: 'Spirală',
     eclipse: 'Eclipsă',
     fracture: 'Fisură',
     archipelago: 'Arhipelag',

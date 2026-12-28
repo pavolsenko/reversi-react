@@ -1,5 +1,6 @@
 import {
     readPreferences,
+    deviceLanguage,
     materials,
     discDesigns,
     colorThemes,
@@ -34,4 +35,10 @@ it('labels every appearance option in each language', () => {
         expect(t.discNames).toHaveLength(discDesigns.length);
         expect(t.themeNames).toHaveLength(colorThemes.length);
     }
+});
+
+it('falls back to English without a supported locale', () => {
+    expect(
+        deviceLanguage([{ languageCode: null }, { languageCode: 'xx' }]),
+    ).toBe('en');
 });

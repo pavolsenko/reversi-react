@@ -5,6 +5,7 @@ import {
     generate,
     opening,
     paint,
+    readBoards,
     resize,
 } from '@/helpers/editor';
 import { playMove, rematchGame, startGame, undoTurn } from '@/helpers/session';
@@ -62,3 +63,47 @@ it('keeps test matches isolated through undo, completion and rematch', () => {
     expect(game.stats).toEqual(initial.stats);
     expect(rematchGame(game).board).toEqual(board);
 });
+
+it('rejects corrupt saved boards and unknown field codes', () => {
+    expect(decode('EEBgDL!A')).toBeNull();
+    for (const raw of [
+        '{}',
+        '[null]',
+        '[[1,"abc"]]',
+        '[["name",null]]',
+        '[["name","invalid"]]',
+    ]) {
+        expect(() => readBoards(raw)).toThrow();
+    }
+});
+
+it('keeps an asymmetric opening centered on expansion and cropping', () => {
+    const board = paint(resize(6, 6), 0, 1, VOID, Symmetry.OFF);
+    const expanded = resize(8, 10, board);
+    expect(expanded[0][0]).toBe(EMPTY);
+    expect(expanded[1][3]).toBe(VOID);
+    expect(resize(6, 6, expanded)).toEqual(board);
+    expect(opening(generate(8, 8, Symmetry.OFF)).valid).toBe(true);
+});
+
+it.each([0, 0.99])(
+    'forces a corner hole when the random layout is solid at %f',
+    (corner) => {
+        const random = jest.spyOn(Math, 'random').mockReturnValue(0.99);
+        try {
+            const size = 4;
+            for (let i = 0; i < 4; i++) {
+                random.mockReturnValueOnce(0.99);
+            }
+            random.mockReturnValueOnce(corner).mockReturnValueOnce(corner);
+            const board = generate(size, size, Symmetry.OFF);
+            const index = corner === 0 ? 0 : size - 1;
+            expect(board[index][index]).toBe(VOID);
+            expect(board.flat().filter((field) => field === VOID)).toHaveLength(
+                1,
+            );
+        } finally {
+            random.mockRestore();
+        }
+    },
+);

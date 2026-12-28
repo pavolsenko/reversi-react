@@ -1,10 +1,11 @@
 import { useState } from 'react';
-import { ScrollView, Text, View, useWindowDimensions } from 'react-native';
+import { Text, View, useWindowDimensions } from 'react-native';
 
 import { MS_PER_SECOND } from '@/constants/platform';
 import { DialogMode } from '@/constants/navigation';
 import { GameMenu } from '@/components/game/GameMenu';
-import { Scoreboard } from '@/components/game/Scoreboard';
+import { GameBoard } from '@/components/game/GameBoard';
+import { ActionButton } from '@/components/navigation/ActionButton';
 import { SegmentedControl } from '@/components/navigation/SegmentedControl';
 import { canAdvance, result } from '@/helpers/session';
 import { difficultyLevels, GameMode, WHITE } from '@/interfaces/game';
@@ -14,21 +15,7 @@ import { GameDialog } from '@/components/game/GameDialog';
 import { useGame } from '@/hooks/useGame';
 import { useAppearance } from '@/theme';
 
-import {
-    footerGap,
-    footerHeight,
-    gameStyles,
-} from '@/components/game/gameStyles';
-
-const layout = {
-    compactHeight: 520,
-    compactControls: 86,
-    controls: 190 + footerHeight,
-    maxBoard: 540,
-    minBoard: 240,
-    compactMinBoard: 180,
-    compactWidthRatio: 0.52,
-} as const;
+import { compactHeight, gameStyles } from '@/components/game/gameStyles';
 
 interface GameProps {
     dailyCode?: string;
@@ -48,14 +35,15 @@ export function Game(props: GameProps) {
 
     const styles = gameStyles(colors);
 
-    const compact = height < layout.compactHeight && width > height;
+    const compact = height < compactHeight && width > height;
 
     const game = props.game;
-    const ratio = game.board.length / game.board[0].length;
 
     const local = game.local;
     const outcome = result(game);
     const advance = canAdvance(game);
+    const showNextRound = advance && dialog === DialogMode.DISMISSED;
+    const hideStatus = game.isGameOver && !showNextRound;
     const name = game.custom
         ? t.editor
         : game.mode === GameMode.STANDARD
@@ -139,22 +127,29 @@ export function Game(props: GameProps) {
 
     const footer = (status || difficulty) && (
         <View style={[styles.footer, compact && styles.compactFooter]}>
+            {showNextRound && (
+                <ActionButton
+                    primary
+                    label={t.nextRound}
+                    onPress={rematch}
+                />
+            )}
             {status && (
                 <View
                     style={[
                         styles.statusTrack,
                         styles.description,
-                        game.isGameOver && styles.hiddenStatus,
+                        hideStatus && styles.hiddenStatus,
                     ]}
                 >
                     <Text
-                        aria-hidden={game.isGameOver}
+                        aria-hidden={hideStatus}
                         adjustsFontSizeToFit
                         numberOfLines={2}
                         style={[
                             styles.label,
                             styles.status,
-                            game.isGameOver && styles.hiddenStatus,
+                            hideStatus && styles.hiddenStatus,
                         ]}
                     >
                         {status}
@@ -165,36 +160,12 @@ export function Game(props: GameProps) {
         </View>
     );
 
-    const extraHeight = status && difficulty ? footerHeight + footerGap : 0;
-    const boardHeight =
-        height -
-        (compact ? layout.compactControls : layout.controls + extraHeight);
     const board = (
-        <View
-            style={[
-                styles.content,
-                {
-                    maxWidth: Math.min(
-                        layout.maxBoard,
-                        Math.max(layout.minBoard, boardHeight * ratio),
-                    ),
-                },
-                compact && {
-                    width: Math.max(
-                        layout.compactMinBoard,
-                        Math.min(
-                            boardHeight * ratio,
-                            width * layout.compactWidthRatio,
-                        ),
-                    ),
-                    flexGrow: 0,
-                },
-            ]}
+        <GameBoard
+            board={game.board}
+            whiteCount={game.whiteCount}
+            blackCount={game.blackCount}
         >
-            <Scoreboard
-                whiteCount={game.whiteCount}
-                blackCount={game.blackCount}
-            />
             <Grid
                 mode={game.mode}
                 showMoves={props.showMoves ?? true}
@@ -207,27 +178,23 @@ export function Game(props: GameProps) {
                 }
                 onMove={game.onWhiteMove}
             />
-        </View>
+        </GameBoard>
     );
 
     return (
         <>
             {compact ? (
-                <ScrollView contentContainerStyle={styles.landscape}>
+                <View style={styles.landscape}>
+                    <View style={styles.controls}>{menu}</View>
                     {board}
-                    <View style={styles.controls}>
-                        {menu}
-                        {footer}
-                    </View>
-                </ScrollView>
+                    <View style={styles.controls}>{footer}</View>
+                </View>
             ) : (
-                <>
+                <View style={styles.page}>
                     {menu}
-                    <ScrollView contentContainerStyle={styles.page}>
-                        {board}
-                    </ScrollView>
+                    {board}
                     {footer}
-                </>
+                </View>
             )}
             {game.isMoveInProgress && <ThinkingBar />}
             <GameDialog

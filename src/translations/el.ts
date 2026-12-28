@@ -99,7 +99,6 @@ export const el: typeof en = {
     tower: 'Πύργος',
     temple: 'Ναός',
     shattered: 'Θραύσματα',
-    spiral: 'Σπείρα',
     eclipse: 'Έκλειψη',
     fracture: 'Ρήγμα',
     archipelago: 'Αρχιπέλαγος',

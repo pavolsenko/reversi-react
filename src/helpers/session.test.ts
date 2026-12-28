@@ -322,3 +322,19 @@ it('replays decay at four moves and reverses it on local undo', () => {
     expect(restoreGame(serializeGame(next))).toEqual(next);
     expect(undoTurn(next)).toEqual(game);
 });
+
+it('migrates older shared-device saves to local standard games', () => {
+    const game = startGame(
+        Difficulty.EASY,
+        undefined,
+        BoardName.CLASSIC,
+        LEGACY_MULTIPLAYER_MODE,
+    );
+    const saved = JSON.parse(serializeGame(game));
+    delete saved.local;
+    expect(
+        restoreGame(
+            JSON.stringify({ ...saved, mode: LEGACY_MULTIPLAYER_MODE }),
+        ),
+    ).toEqual(game);
+});

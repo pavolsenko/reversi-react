@@ -99,7 +99,6 @@ export const tr: typeof en = {
     tower: 'Kule',
     temple: 'Tapınak',
     shattered: 'Parçalar',
-    spiral: 'Spiral',
     eclipse: 'Tutulma',
     fracture: 'Çatlak',
     archipelago: 'Takımadalar',

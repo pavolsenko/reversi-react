@@ -10,27 +10,29 @@ interface ActionButtonProps {
     selected?: boolean;
     primary?: boolean;
     disabled?: boolean;
-    onPress: () => void;
+    onPress: (() => void) | undefined;
 }
 
 export function ActionButton(props: ActionButtonProps) {
     const { colors } = useAppearance();
     const styles = actionButtonStyles(colors);
     const active = props.selected || props.primary;
+    const disabled = !props.onPress || (props.disabled ?? false);
+
     return (
         <Pressable
             accessibilityRole="button"
             accessibilityLabel={props.label}
             accessibilityState={{
                 selected: props.selected,
-                disabled: props.disabled ?? false,
+                disabled,
             }}
-            disabled={props.disabled}
+            disabled={disabled}
             onPress={props.onPress}
             style={({ pressed }) => [
                 styles.button,
                 active && styles.active,
-                (pressed || props.disabled) && styles.dim,
+                (pressed || disabled) && styles.dim,
             ]}
         >
             <Text style={[styles.label, active && styles.light]}>

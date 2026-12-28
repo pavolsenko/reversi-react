@@ -15,6 +15,7 @@ export const gamePickerStyles = themedStyles((colors) =>
             paddingBottom: 36,
             gap: 20,
         },
+        match: { flex: 1, paddingVertical: 8, gap: 8 },
         header: {
             height: 44,
             alignItems: 'center',

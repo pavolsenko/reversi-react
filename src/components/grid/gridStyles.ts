@@ -3,6 +3,8 @@ import { StyleSheet } from 'react-native';
 import { directionProperty, LayoutDirection } from '@/constants/layout';
 import { cornerRadius } from '@/theme';
 
+const cellInset = 1;
+
 export const gridStyles = StyleSheet.create({
     board: {
         [directionProperty]: LayoutDirection.LTR,
@@ -10,14 +12,15 @@ export const gridStyles = StyleSheet.create({
         borderRadius: cornerRadius,
         overflow: 'hidden',
     },
-    hole: { backgroundColor: 'transparent', borderColor: 'transparent' },
+    hole: { backgroundColor: 'transparent' },
     row: { flex: 1, flexDirection: 'row' },
     cell: {
         flex: 1,
         alignItems: 'center',
         justifyContent: 'center',
-        borderWidth: 1,
+        padding: cellInset,
     },
+    surface: { ...StyleSheet.absoluteFill, margin: cellInset },
     pressed: { opacity: 0.7 },
     disc: { width: '80%', aspectRatio: 1 },
     face: {

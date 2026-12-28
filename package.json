@@ -4,6 +4,7 @@
   "version": "1.0.1",
   "main": "index.ts",
   "scripts": {
+    "prepare": "husky",
     "start": "expo start",
     "android": "expo start --android",
     "ios": "expo start --ios",
@@ -14,9 +15,16 @@
     "eslint:fix": "npm run eslint -- --fix",
     "prettier": "prettier src index.ts --check",
     "prettier:fix": "prettier src index.ts --write",
-    "test": "jest --runInBand --coverage",
+    "test": "jest --projects . ./jest.web.config.js --runInBand --coverage",
     "test:web": "jest --config jest.web.config.js --runInBand",
     "test:watch": "jest --watch"
+  },
+  "babel": {
+    "env": {
+      "test": {
+        "plugins": ["@babel/plugin-transform-dynamic-import"]
+      }
+    }
   },
   "jest": {
     "preset": "jest-expo",
@@ -48,12 +56,14 @@
     "tweetnacl": "^1.0.3"
   },
   "devDependencies": {
+    "@babel/plugin-transform-dynamic-import": "^7.29.17",
     "@react-native/jest-preset": "0.88.2",
     "@testing-library/react-native": "^14.1.1",
     "@types/jest": "^30.0.0",
     "@types/react": "~19.3.0",
     "eslint": "^9.39.0",
     "eslint-config-expo": "~58.0.4",
+    "husky": "^9.1.7",
     "jest": "^30.0.0",
     "jest-expo": "~58.0.18",
     "prettier": "^3.10.3",

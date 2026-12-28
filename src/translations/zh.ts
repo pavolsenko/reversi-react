@@ -97,7 +97,6 @@ export const zh: typeof en = {
     tower: '高塔',
     temple: '神殿',
     shattered: '碎片',
-    spiral: '螺旋',
     eclipse: '日食',
     fracture: '裂缝',
     archipelago: '群岛',

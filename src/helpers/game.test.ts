@@ -1,3 +1,4 @@
+import { playMove, startGame } from '@/helpers/session';
 import { boardIds } from '@/constants/boards';
 import {
     getStartGame,
@@ -267,4 +268,45 @@ it('scores corners, edges, interior squares and marked targets separately', () =
         whiteCount: 0,
         blackCount: 1,
     });
+});
+
+it('propagates unexpected search failures instead of reporting a timeout', () => {
+    const search = searchMoves(getStartGame(), WHITE, Difficulty.MEDIUM);
+    expect(search.next().done).toBe(false);
+    const error = new Error('search failed');
+    expect(() => search.throw(error)).toThrow(error);
+});
+
+it('returns a legal middle-game move when both sides still have options', () => {
+    let game = startGame(Difficulty.MEDIUM);
+    const middleGamePly = 30;
+
+    while (game.turn && game.history.length < middleGamePly) {
+        game = playMove(game, game.legalMoves[0]);
+    }
+    expect(game.history).toHaveLength(middleGamePly);
+    expect(game.legalMoves).toContainEqual(
+        findBestMoveForPlayer(
+            game.board,
+            game.turn!,
+            Difficulty.MEDIUM,
+            Infinity,
+        ),
+    );
+});
+
+it('takes the higher scoring corner when playing Territory', () => {
+    const board = getStartGame();
+    board[0][1] = BLACK;
+    board[0][2] = WHITE;
+    const move = findBestMoveForPlayer(
+        board,
+        WHITE,
+        Difficulty.MEDIUM,
+        Infinity,
+        undefined,
+        false,
+        GameMode.TERRITORY,
+    );
+    expect(move).toEqual({ x: 0, y: 0 });
 });

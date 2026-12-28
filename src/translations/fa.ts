@@ -99,7 +99,6 @@ export const fa: typeof en = {
     tower: 'برج',
     temple: 'معبد',
     shattered: 'تکه‌ها',
-    spiral: 'مارپیچ',
     eclipse: 'گرفتگی',
     fracture: 'شکاف',
     archipelago: 'مجمع‌الجزایر',

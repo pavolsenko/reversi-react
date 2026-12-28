@@ -98,7 +98,6 @@ export const hr: typeof en = {
     tower: 'Toranj',
     temple: 'Hram',
     shattered: 'Krhotine',
-    spiral: 'Spirala',
     eclipse: 'Pomrčina',
     fracture: 'Pukotina',
     archipelago: 'Otočje',
